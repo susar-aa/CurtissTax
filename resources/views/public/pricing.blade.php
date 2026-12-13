@@ -46,14 +46,14 @@
         </div>
 
         <!-- Plans Grid -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
             @foreach($plans as $plan)
-            <div class="p-8 rounded-2xl bg-neutral-900/60 border {{ $plan->slug === 'professional' ? 'border-neutral-300 ring-1 ring-neutral-400/50 shadow-2xl' : 'border-neutral-800' }} hover:border-neutral-700 transition flex flex-col justify-between space-y-6">
+            <div class="p-8 rounded-2xl bg-neutral-900/60 border {{ $plan->billing_period === 'yearly' ? 'border-neutral-300 ring-1 ring-neutral-400/50 shadow-2xl' : 'border-neutral-800' }} hover:border-neutral-700 transition flex flex-col justify-between space-y-6">
                 <div class="space-y-5">
                     <div class="flex items-center justify-between">
                         <h2 class="text-xl font-bold text-white">{{ $plan->name }}</h2>
-                        @if($plan->slug === 'professional')
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-white text-neutral-950">Most Popular</span>
+                        @if($plan->billing_period === 'yearly')
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-white text-neutral-950">{{ __('app.pricing_save_tag') }}</span>
                         @endif
                     </div>
                     <p class="text-xs text-neutral-400 leading-relaxed">{{ $plan->description }}</p>
@@ -61,56 +61,52 @@
                     <div class="pt-2">
                         <div class="flex items-baseline gap-1">
                             <span class="text-xs text-neutral-400 font-mono">LKR</span>
-                            <span class="text-4xl font-extrabold text-white font-mono" x-show="!annual">
-                                {{ number_format($plan->price_lkr_monthly, 0) }}
+                            <span class="text-4xl font-extrabold text-white font-mono">
+                                {{ number_format((float) $plan->effectivePrice(), 0) }}
                             </span>
-                            <span class="text-4xl font-extrabold text-white font-mono" x-show="annual" style="display: none;">
-                                {{ number_format($plan->price_lkr_annually / 12, 0) }}
+                            <span class="text-xs text-neutral-500">
+                                {{ $plan->billing_period === 'yearly' ? __('app.per_year') : __('app.per_month') }}
                             </span>
-                            <span class="text-xs text-neutral-500"> {{ __('app.per_month') }}</span>
-                        </div>
-                        <div class="text-[11px] text-neutral-500 mt-1" x-show="annual" style="display: none;">
-                            Billed LKR {{ number_format($plan->price_lkr_annually, 0) }} {{ __('app.per_year') }}
                         </div>
                     </div>
 
                     <div class="border-t border-neutral-800 pt-5 space-y-3 text-xs text-neutral-300">
                         <div class="flex items-center gap-2.5">
                             <i data-lucide="check" class="w-4 h-4 text-emerald-400 flex-shrink-0"></i>
-                            <span>{{ $plan->max_users }} {{ $plan->max_users == 1 ? 'Authorized User' : 'Authorized Users' }}</span>
+                            <span>1 Company per Account</span>
                         </div>
                         <div class="flex items-center gap-2.5">
                             <i data-lucide="check" class="w-4 h-4 text-emerald-400 flex-shrink-0"></i>
-                            <span>{{ $plan->max_invoices_per_month }} Monthly Tax Invoices</span>
+                            <span>Unlimited Authorized Users &amp; Branches</span>
                         </div>
                         <div class="flex items-center gap-2.5">
                             <i data-lucide="check" class="w-4 h-4 text-emerald-400 flex-shrink-0"></i>
-                            <span>{{ $plan->max_branches }} {{ $plan->max_branches == 1 ? 'Branch Location' : 'Branch Locations' }}</span>
+                            <span>Unlimited Tax Invoices</span>
                         </div>
                         <div class="flex items-center gap-2.5">
                             <i data-lucide="check" class="w-4 h-4 text-emerald-400 flex-shrink-0"></i>
-                            <span>VAT & Non-VAT Invoice Modes</span>
+                            <span>VAT &amp; Non-VAT Invoice Modes</span>
                         </div>
                         <div class="flex items-center gap-2.5">
                             <i data-lucide="check" class="w-4 h-4 text-emerald-400 flex-shrink-0"></i>
-                            <span>Sinhala, Tamil & English Support</span>
+                            <span>Sinhala, Tamil &amp; English Support</span>
                         </div>
                         <div class="flex items-center gap-2.5">
                             <i data-lucide="check" class="w-4 h-4 text-emerald-400 flex-shrink-0"></i>
-                            <span>Audit Trails & Tenant Encryption</span>
+                            <span>Audit Trails &amp; Tenant Encryption</span>
                         </div>
                     </div>
                 </div>
 
                 <a href="{{ route('register') }}"
-                   class="w-full py-3 px-4 rounded-lg text-center text-xs font-semibold transition {{ $plan->slug === 'professional' ? 'bg-white text-neutral-950 hover:bg-neutral-200 shadow-md' : 'bg-neutral-800 text-white hover:bg-neutral-700' }}">
+                   class="w-full py-3 px-4 rounded-lg text-center text-xs font-semibold transition {{ $plan->billing_period === 'yearly' ? 'bg-white text-neutral-950 hover:bg-neutral-200 shadow-md' : 'bg-neutral-800 text-white hover:bg-neutral-700' }}">
                     {{ __('app.nav_register') }}
                 </a>
             </div>
             @endforeach
         </div>
 
-        <!-- 14-Day Free Trial Notice Banner -->
+        <!-- 7-Day Free Trial Notice Banner -->
         <div class="rounded-2xl bg-neutral-900 border border-neutral-800 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6">
             <div class="space-y-1 text-center md:text-left">
                 <h3 class="text-lg font-bold text-white">{{ __('app.trial_banner_title') }}</h3>

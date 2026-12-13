@@ -65,13 +65,15 @@ class TrialAndSubscriptionTest extends TestCase
             'subscription_status' => 'expired',
         ]);
 
-        // GET request to dashboard should succeed (Read-Only)
+        // GET request to business modules should be blocked (redirected to subscription page)
         $response = $this->actingAs($user)->get('/app/dashboard');
-        $response->assertStatus(200);
+        $response->assertRedirect(route('app.subscription.index'));
 
-        // GET request to settings should succeed (Read-Only)
         $responseSettings = $this->actingAs($user)->get('/app/settings');
-        $responseSettings->assertStatus(200);
+        $responseSettings->assertRedirect(route('app.subscription.index'));
+
+        // Subscription page remains accessible
+        $this->actingAs($user)->get(route('app.subscription.index'))->assertStatus(200);
 
         // Business record remains in the database (never deleted on trial expiry)
         $this->assertDatabaseHas('businesses', [

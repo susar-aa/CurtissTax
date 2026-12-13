@@ -20,7 +20,7 @@
         <div class="p-5 rounded-xl bg-neutral-900 border border-neutral-800 space-y-1">
             <span class="text-xs font-medium uppercase tracking-wider text-neutral-400">Active Trials</span>
             <div class="text-2xl font-bold text-amber-400">{{ $activeTrials }}</div>
-            <div class="text-[11px] text-neutral-500">In 14-day evaluation</div>
+            <div class="text-[11px] text-neutral-500">In 7-day evaluation</div>
         </div>
 
         <div class="p-5 rounded-xl bg-neutral-900 border border-neutral-800 space-y-1">

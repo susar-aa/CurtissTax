@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Contracts\WhatsAppNotificationAdapter;
+use App\Services\Notifications\DeferredOfficialWhatsAppAdapter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -13,7 +15,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register()
     {
-        //
+        $this->app->bind(WhatsAppNotificationAdapter::class, DeferredOfficialWhatsAppAdapter::class);
     }
 
     /**

@@ -77,10 +77,13 @@ class SubscriptionConsistencyTest extends TestCase
         // Expire subscription
         $subService->expireSubscription($business);
 
-        // GET request is allowed (Read-Only)
+        // GET request to business modules is blocked for expired accounts (redirects to subscription)
         $this->actingAs($user);
         $responseGet = $this->get('/app/dashboard');
-        $responseGet->assertStatus(200);
+        $responseGet->assertRedirect(route('app.subscription.index'));
+
+        // Subscription page remains accessible
+        $this->get(route('app.subscription.index'))->assertStatus(200);
 
         // POST request to update settings is blocked with redirect and error message
         $responsePost = $this->post('/app/settings', [

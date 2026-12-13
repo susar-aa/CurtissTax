@@ -9,12 +9,14 @@
                         {{ __('app.trial_banner_desc', ['date' => $currentBusiness->trial_ends_at ? $currentBusiness->trial_ends_at->format('M d, Y') : '']) }}
                     </span>
                 </div>
-                <div class="flex items-center space-x-3 flex-shrink-0">
-                    <a href="{{ route('app.subscription.index') }}"
-                       class="font-semibold text-neutral-950 bg-amber-400 hover:bg-amber-300 px-3 py-1 rounded text-xs transition shadow-sm">
-                        {{ __('app.upgrade_plan') }}
-                    </a>
-                </div>
+                @if(auth()->user() && auth()->user()->hasPermission('subscription.view', $currentBusiness->id))
+                    <div class="flex items-center space-x-3 flex-shrink-0">
+                        <a href="{{ route('app.subscription.index') }}"
+                           class="font-semibold text-neutral-950 bg-amber-400 hover:bg-amber-300 px-3 py-1 rounded text-xs transition shadow-sm">
+                            {{ __('app.upgrade_plan') }}
+                        </a>
+                    </div>
+                @endif
             </div>
         </div>
     @elseif($currentBusiness->isTrialExpired() && !$currentBusiness->hasActiveSubscription())
@@ -27,12 +29,14 @@
                         {{ __('app.subscription_expired_desc') }}
                     </span>
                 </div>
-                <div class="flex items-center space-x-3 flex-shrink-0">
-                    <a href="{{ route('app.subscription.index') }}"
-                       class="font-semibold text-white bg-red-600 hover:bg-red-500 px-3.5 py-1.5 rounded text-xs transition shadow-sm">
-                        {{ __('app.upgrade_plan') }}
-                    </a>
-                </div>
+                @if(auth()->user() && auth()->user()->hasPermission('subscription.view', $currentBusiness->id))
+                    <div class="flex items-center space-x-3 flex-shrink-0">
+                        <a href="{{ route('app.subscription.index') }}"
+                           class="font-semibold text-white bg-red-600 hover:bg-red-500 px-3.5 py-1.5 rounded text-xs transition shadow-sm">
+                            {{ __('app.upgrade_plan') }}
+                        </a>
+                    </div>
+                @endif
             </div>
         </div>
     @endif

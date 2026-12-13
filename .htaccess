@@ -18,6 +18,12 @@ Options -Indexes
     # Block direct access to application source directories
     RewriteRule ^(app|bootstrap|config|database|lang|routes|storage|tests|vendor)(/.*)?$ - [F,L,NC]
 
+    # On local XAMPP subdirectory, redirect to public/ so asset and route base paths match
+    RewriteCond %{HTTP_HOST} ^(localhost|127\.0\.0\.1)(:\d+)?$ [NC]
+    RewriteCond %{REQUEST_URI} ^(/CURTISS/CurtissTax)/(.*)$ [NC]
+    RewriteCond %{REQUEST_URI} !/public/ [NC]
+    RewriteRule ^ %1/public/%2 [R=302,L]
+
     # Rewrite all requests to public folder if document root is set to workspace root
     RewriteCond %{REQUEST_URI} !^/public/
     RewriteRule ^(.*)$ public/$1 [L]

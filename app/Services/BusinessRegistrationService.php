@@ -7,6 +7,7 @@ use App\Models\Business;
 use App\Models\BusinessMembership;
 use App\Models\BusinessSetting;
 use App\Models\BusinessSubscription;
+use App\Models\BusinessVatHistory;
 use App\Models\SubscriptionPlan;
 use App\Models\User;
 use App\Models\UserActivityLog;
@@ -49,9 +50,9 @@ class BusinessRegistrationService
                 'is_super_admin' => false,
             ]);
 
-            // 2. Calculate 14-day trial period
+            // 2. Calculate 7-day trial period
             $trialStartsAt = Carbon::now();
-            $trialEndsAt = Carbon::now()->addDays(14);
+            $trialEndsAt = $trialStartsAt->copy()->addDays(SubscriptionService::TRIAL_DAYS);
 
             $freePlan = SubscriptionPlan::where('slug', 'free-trial')->first();
 
@@ -81,6 +82,19 @@ class BusinessRegistrationService
                 'created_by_user_id' => $user->id,
             ]);
 
+            // 3.1 Create initial immutable VAT registration history
+            BusinessVatHistory::create([
+                'business_id' => $business->id,
+                'is_vat_registered' => (bool) $business->is_vat_registered,
+                'tin' => $business->tin,
+                'vat_number' => $business->vat_number,
+                'vat_registered_at' => $business->vat_registered_at,
+                'effective_from' => Carbon::now()->toDateString(),
+                'effective_to' => null,
+                'changed_by_user_id' => $user->id,
+                'reason' => 'Initial business registration',
+            ]);
+
             // 4. Create Business Membership as Owner
             $membership = BusinessMembership::create([
                 'business_id' => $business->id,
@@ -106,19 +120,21 @@ class BusinessRegistrationService
                 'show_bank_details' => false,
             ]);
 
-            // 6. Record trial subscription record via authoritative SubscriptionService
-            app(SubscriptionService::class)->createTrial($business);
+            // 6. Record trial subscription record via authoritative SubscriptionService (enforces TrialHistory)
+            app(SubscriptionService::class)->createTrial($business, $user);
+            $business->refresh();
 
             // 7. Audit log & activity log
             AuditLog::log('business_registered', $business, null, [
                 'name' => $business->name,
-                'trial_starts_at' => $trialStartsAt->toIso8601String(),
-                'trial_ends_at' => $trialEndsAt->toIso8601String(),
+                'subscription_status' => $business->subscription_status,
+                'trial_starts_at' => $business->trial_starts_at?->toIso8601String(),
+                'trial_ends_at' => $business->trial_ends_at?->toIso8601String(),
             ], $business->id);
 
             UserActivityLog::record(
                 'register',
-                "Registered business '{$business->name}' with 14-day trial",
+                "Registered business '{$business->name}' with 7-day trial",
                 $user->id,
                 $business->id
             );

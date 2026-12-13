@@ -15,7 +15,15 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule)
     {
-        // $schedule->command('inspire')->hourly();
+        // Shared-hosting friendly schedule (single cron: * * * * * php artisan schedule:run)
+        // Uses default file/database lock without Redis, Supervisor, or persistent workers.
+        $schedule->command('subscriptions:process-lifecycle --chunk=100')
+            ->hourly()
+            ->withoutOverlapping();
+
+        $schedule->command('subscriptions:dispatch-notifications --chunk=100')
+            ->everyFifteenMinutes()
+            ->withoutOverlapping();
     }
 
     /**

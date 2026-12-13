@@ -59,11 +59,11 @@
             </div>
         </div>
 
-        <!-- Compliance & Hosting Commitment -->
+        <!-- Onboarding & Support -->
         <div class="rounded-2xl border border-neutral-800 bg-neutral-900/40 p-8 flex flex-col sm:flex-row items-center justify-between gap-6">
             <div class="space-y-1 text-center sm:text-left">
-                <h3 class="text-base font-bold text-white">Sri Lankan Customer Support</h3>
-                <p class="text-xs text-neutral-400">Our support engineers assist with business onboarding and IRD configuration.</p>
+                <h3 class="text-base font-bold text-white">Need help getting started?</h3>
+                <p class="text-xs text-neutral-400">Our team assists with account onboarding and platform configuration.</p>
             </div>
             <a href="{{ route('contact') }}" class="px-6 py-2.5 rounded-lg bg-white text-neutral-950 text-xs font-semibold hover:bg-neutral-200 transition flex-shrink-0">
                 {{ __('app.nav_contact') }}

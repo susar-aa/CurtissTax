@@ -11,6 +11,10 @@ class Business extends Model
 {
     use HasFactory;
 
+    public const VAT_STATUS_REGISTERED = 'registered';
+    public const VAT_STATUS_UNREGISTERED = 'unregistered';
+    public const VAT_STATUS_UNKNOWN = 'unknown';
+
     protected $fillable = [
         'uuid',
         'name',
@@ -18,6 +22,7 @@ class Business extends Model
         'registration_number',
         'tin',
         'vat_number',
+        'vat_registered_at',
         'is_vat_registered',
         'phone',
         'email',
@@ -42,6 +47,7 @@ class Business extends Model
 
     protected $casts = [
         'is_vat_registered' => 'boolean',
+        'vat_registered_at' => 'date',
         'trial_starts_at' => 'datetime',
         'trial_ends_at' => 'datetime',
     ];
@@ -120,6 +126,67 @@ class Business extends Model
         return $this->hasMany(BusinessInvitation::class);
     }
 
+    public function vatHistories()
+    {
+        return $this->hasMany(BusinessVatHistory::class)->orderByDesc('created_at');
+    }
+
+    public function taxInvoiceSequences()
+    {
+        return $this->hasMany(TaxInvoiceSequence::class);
+    }
+
+    /**
+     * Resolve the business's VAT registration status on a specific supply date:
+     * - 'registered': verified/recorded as VAT-registered on that date
+     * - 'unregistered': verified/recorded as non-VAT-registered on that date
+     * - 'unknown': date predates earliest recorded status snapshot or no reliable date exists
+     */
+    public function vatRegistrationStatusOn($supplyDate): string
+    {
+        $date = $supplyDate instanceof Carbon
+            ? $supplyDate->toDateString()
+            : Carbon::parse($supplyDate)->toDateString();
+
+        $hasHistory = $this->vatHistories()->whereNotNull('effective_from')->exists();
+
+        if ($hasHistory) {
+            $record = $this->vatHistories()
+                ->whereNotNull('effective_from')
+                ->where('effective_from', '<=', $date)
+                ->where(function ($q) use ($date) {
+                    $q->whereNull('effective_to')
+                        ->orWhere('effective_to', '>=', $date);
+                })
+                ->orderByDesc('effective_from')
+                ->orderByDesc('id')
+                ->first();
+
+            if (!$record) {
+                return self::VAT_STATUS_UNKNOWN;
+            }
+
+            return $record->is_vat_registered
+                ? self::VAT_STATUS_REGISTERED
+                : self::VAT_STATUS_UNREGISTERED;
+        }
+
+        // Without history records, only a verified vat_registered_at date for a registered business can establish status
+        if (!$this->is_vat_registered || $this->vat_registered_at === null || $this->vat_registered_at->toDateString() > $date) {
+            return self::VAT_STATUS_UNKNOWN;
+        }
+
+        return self::VAT_STATUS_REGISTERED;
+    }
+
+    /**
+     * Determine whether this business was confirmed VAT-registered on a specific supply date.
+     */
+    public function wasVatRegisteredOn($supplyDate): bool
+    {
+        return $this->vatRegistrationStatusOn($supplyDate) === self::VAT_STATUS_REGISTERED;
+    }
+
     public function auditLogs()
     {
         return $this->hasMany(AuditLog::class);
@@ -154,6 +221,10 @@ class Business extends Model
         }
 
         if ($this->subscription_status === 'active') {
+            $latest = $this->latestSubscription()->first();
+            if ($latest && $latest->ends_at && Carbon::now()->gte($latest->ends_at)) {
+                return false;
+            }
             return true;
         }
 

@@ -89,7 +89,11 @@
                                     {{ $b->status }}
                                 </span>
                             </td>
-                            <td class="px-5 py-3.5 text-right">
+                            <td class="px-5 py-3.5 text-right space-x-2 whitespace-nowrap">
+                                <a href="{{ route('admin.businesses.subscription', $b->id) }}"
+                                   class="px-2.5 py-1 rounded text-[11px] font-medium bg-neutral-800 hover:bg-neutral-700 text-neutral-200 border border-neutral-700 transition">
+                                    Subscription
+                                </a>
                                 <form action="{{ route('admin.businesses.toggle-status', $b->id) }}" method="POST" class="inline">
                                     @csrf
                                     <button type="submit" class="px-2.5 py-1 rounded text-[11px] font-medium transition {{ $b->status === 'active' ? 'bg-red-950 hover:bg-red-900 text-red-300 border border-red-800/60' : 'bg-emerald-950 hover:bg-emerald-900 text-emerald-300 border border-emerald-800/60' }}">

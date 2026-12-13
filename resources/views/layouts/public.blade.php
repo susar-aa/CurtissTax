@@ -22,6 +22,9 @@
             </div>
 
             <div class="flex items-center space-x-3 sm:space-x-4">
+                <!-- Theme Switcher -->
+                @include('components.theme-toggle')
+
                 <!-- Language Selector -->
                 @include('components.language-selector')
 
@@ -91,7 +94,7 @@
                         <span class="font-bold text-base text-white tracking-tight">Curtiss<span class="text-neutral-400">Tax</span></span>
                     </div>
                     <p class="text-neutral-500 text-xs leading-relaxed">
-                        {{ __('app.tagline') }}. Designed for Sri Lankan business tax compliance, IRD specifications, and modern bookkeeping.
+                        {{ __('app.tagline') }}. Built for Sri Lankan business invoicing, tax record organization, and modern bookkeeping.
                     </p>
                     <div class="pt-1 flex items-center space-x-2 text-[11px] text-neutral-500 font-mono">
                         <span>LKR Currency</span>
@@ -106,17 +109,16 @@
                     <ul class="space-y-2">
                         <li><a href="{{ route('features') }}" class="hover:text-white transition">{{ __('app.nav_features') }}</a></li>
                         <li><a href="{{ route('pricing') }}" class="hover:text-white transition">{{ __('app.nav_pricing') }}</a></li>
-                        <li><a href="{{ route('register') }}" class="hover:text-white transition">14-Day Free Trial</a></li>
+                        <li><a href="{{ route('register') }}" class="hover:text-white transition">{{ __('app.free_trial') }}</a></li>
                         <li><a href="{{ route('home') }}#sample-invoice" class="hover:text-white transition">Sample Tax Invoice</a></li>
                     </ul>
                 </div>
 
-                <!-- Col 3: Compliance & Guides -->
+                <!-- Col 3: Resources & Guides -->
                 <div class="space-y-3">
-                    <h3 class="text-xs font-semibold text-white uppercase tracking-wider">Compliance</h3>
+                    <h3 class="text-xs font-semibold text-white uppercase tracking-wider">Resources</h3>
                     <ul class="space-y-2">
-                        <li><a href="{{ route('features') }}#vat-vs-non-vat" class="hover:text-white transition">VAT vs Non-VAT Entities</a></li>
-                        <li><a href="{{ route('about') }}#ird-compliance" class="hover:text-white transition">IRD Guidelines</a></li>
+                        <li><a href="{{ route('features') }}" class="hover:text-white transition">VAT vs Non-VAT Modes</a></li>
                         <li><a href="{{ route('home') }}#how-it-works" class="hover:text-white transition">How It Works</a></li>
                         <li><a href="{{ route('home') }}#faq" class="hover:text-white transition">Common Questions</a></li>
                     </ul>

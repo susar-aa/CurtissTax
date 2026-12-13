@@ -18,15 +18,15 @@ return [
 
     'fonts' => [
         'sinhala' => [
-            'name' => 'Noto Sans Sinhala',
-            'regular' => 'NotoSansSinhala-Regular.ttf',
-            'bold' => 'NotoSansSinhala-Bold.ttf',
+            'name' => 'Abhaya Libre',
+            'regular' => 'AbhayaLibre-Regular.ttf',
+            'bold' => 'AbhayaLibre-Bold.ttf',
             'fallback' => 'iskpota.ttf',
         ],
         'tamil' => [
-            'name' => 'Noto Sans Tamil',
-            'regular' => 'NotoSansTamil-Regular.ttf',
-            'bold' => 'NotoSansTamil-Bold.ttf',
+            'name' => 'Hind Madurai',
+            'regular' => 'HindMadurai-Regular.ttf',
+            'bold' => 'HindMadurai-Bold.ttf',
             'fallback' => 'latha.ttf',
         ],
         'english' => [

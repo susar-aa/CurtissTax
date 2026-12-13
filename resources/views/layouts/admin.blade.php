@@ -41,6 +41,24 @@
                 <span>{{ __('app.admin_plans') }}</span>
             </a>
 
+            <a href="{{ route('admin.bank-accounts.index') }}"
+               class="flex items-center space-x-3 px-3 py-2 rounded-lg font-medium transition {{ request()->routeIs('admin.bank-accounts.*') ? 'bg-neutral-800 text-white font-semibold' : 'text-neutral-400 hover:text-white hover:bg-neutral-850' }}">
+                <i data-lucide="landmark" class="w-4 h-4"></i>
+                <span>Bank Accounts</span>
+            </a>
+
+            <a href="{{ route('admin.subscription-payments.index') }}"
+               class="flex items-center space-x-3 px-3 py-2 rounded-lg font-medium transition {{ request()->routeIs('admin.subscription-payments.*') ? 'bg-neutral-800 text-white font-semibold' : 'text-neutral-400 hover:text-white hover:bg-neutral-850' }}">
+                <i data-lucide="receipt" class="w-4 h-4"></i>
+                <span>Subscription Payments</span>
+            </a>
+
+            <a href="{{ route('admin.vat-rules.index') }}"
+               class="flex items-center space-x-3 px-3 py-2 rounded-lg font-medium transition {{ request()->routeIs('admin.vat-rules.*') ? 'bg-neutral-800 text-white font-semibold' : 'text-neutral-400 hover:text-white hover:bg-neutral-850' }}">
+                <i data-lucide="calculator" class="w-4 h-4"></i>
+                <span>VAT Rules Engine</span>
+            </a>
+
             <div class="pt-4 mt-4 border-t border-neutral-800">
                 <a href="{{ route('app.dashboard') }}"
                    class="flex items-center space-x-3 px-3 py-2 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-800 font-medium transition">
@@ -71,6 +89,7 @@
                 <span class="text-xs font-semibold px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-800/80">Platform Management</span>
             </div>
             <div class="flex items-center space-x-4">
+                @include('components.theme-toggle')
                 @include('components.language-selector')
             </div>
         </header>

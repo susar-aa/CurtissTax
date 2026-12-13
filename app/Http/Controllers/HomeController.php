@@ -12,7 +12,7 @@ class HomeController extends Controller
         $plans = SubscriptionPlan::where('is_active', true)
             ->where('slug', '!=', 'free-trial')
             ->orderBy('sort_order', 'asc')
-            ->get(['id', 'name', 'slug', 'description', 'price_lkr_monthly', 'price_lkr_annually', 'max_users', 'max_invoices_per_month', 'max_branches', 'features']);
+            ->get(['id', 'name', 'slug', 'billing_period', 'duration_months', 'description', 'price_lkr', 'price_lkr_monthly', 'price_lkr_annually', 'max_users', 'max_invoices_per_month', 'max_branches', 'features']);
 
         return view('public.home', compact('plans'));
     }
@@ -22,7 +22,7 @@ class HomeController extends Controller
         $plans = SubscriptionPlan::where('is_active', true)
             ->where('slug', '!=', 'free-trial')
             ->orderBy('sort_order', 'asc')
-            ->get(['id', 'name', 'slug', 'description', 'price_lkr_monthly', 'price_lkr_annually', 'max_users', 'max_invoices_per_month', 'max_branches', 'features']);
+            ->get(['id', 'name', 'slug', 'billing_period', 'duration_months', 'description', 'price_lkr', 'price_lkr_monthly', 'price_lkr_annually', 'max_users', 'max_invoices_per_month', 'max_branches', 'features']);
 
         return view('public.pricing', compact('plans'));
     }

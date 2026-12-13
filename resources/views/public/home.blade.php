@@ -71,26 +71,32 @@
             </div>
 
             <!-- Tax Invoice Paper Container -->
-            <div class="max-w-4xl mx-auto bg-neutral-900/90 rounded-2xl border border-neutral-800 p-6 sm:p-10 shadow-2xl backdrop-blur-sm">
+            <div class="max-w-4xl mx-auto bg-neutral-900/90 rounded-2xl border border-neutral-800 p-6 sm:p-10 shadow-2xl backdrop-blur-sm space-y-6">
+                <!-- Fictional Demo Notice -->
+                <div class="px-4 py-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs flex items-center gap-2">
+                    <i data-lucide="info" class="w-4 h-4 flex-shrink-0"></i>
+                    <span>{{ __('app.sample_demo_notice') }}</span>
+                </div>
+
                 <!-- Invoice Header -->
                 <div class="flex flex-col sm:flex-row justify-between items-start gap-6 border-b border-neutral-800 pb-8">
                     <div>
                         <div class="inline-block px-2.5 py-1 rounded text-xs font-mono font-semibold tracking-wider uppercase mb-3"
                              :class="docType === 'vat' ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30' : 'bg-blue-500/10 text-blue-400 border border-blue-500/30'">
-                            <span x-show="docType === 'vat'">{{ __('app.sample_tax_invoice') }}</span>
-                            <span x-show="docType === 'non_vat'" style="display: none;">COMMERCIAL INVOICE</span>
+                            <span x-show="docType === 'vat'">{{ __('app.sample_tax_invoice') }} (SAMPLE)</span>
+                            <span x-show="docType === 'non_vat'" style="display: none;">COMMERCIAL INVOICE (SAMPLE)</span>
                         </div>
-                        <h3 class="text-xl font-bold text-white">Lanka Precision Engineering (Pvt) Ltd</h3>
-                        <p class="text-xs text-neutral-400 mt-1">No. 142/A, Galle Road, Colombo 03, Sri Lanka</p>
+                        <h3 class="text-xl font-bold text-white">Example Engineering (Pvt) Ltd <span class="text-xs font-normal text-neutral-500">(Fictional Sample)</span></h3>
+                        <p class="text-xs text-neutral-400 mt-1">No. 100, Sample Street, Colombo 03, Sri Lanka (Fictional Address)</p>
                         <div class="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs font-mono text-neutral-400">
-                            <span>TIN: <strong class="text-neutral-200">102938475</strong></span>
-                            <span>BRN: <strong class="text-neutral-200">PV-123456</strong></span>
-                            <span x-show="docType === 'vat'">VAT: <strong class="text-emerald-400">102938475-7000</strong></span>
+                            <span>Sample TIN: <strong class="text-neutral-200">000000000</strong></span>
+                            <span>Sample BRN: <strong class="text-neutral-200">PV-000000</strong></span>
+                            <span x-show="docType === 'vat'">Sample VAT: <strong class="text-emerald-400">000000000-7000</strong></span>
                         </div>
                     </div>
 
                     <div class="text-left sm:text-right font-mono text-xs space-y-1 text-neutral-400">
-                        <div>{{ __('app.sample_inv_no') }}: <span class="font-bold text-white text-sm">CTX-2026-0042</span></div>
+                        <div>{{ __('app.sample_inv_no') }}: <span class="font-bold text-white text-sm">SAMPLE-2026-0001</span></div>
                         <div>{{ __('app.sample_date') }}: <span class="text-neutral-200">2026-11-24</span></div>
                         <div>Due Date: <span class="text-neutral-200">2026-12-08</span></div>
                         <div class="text-[11px] text-neutral-500">Currency: LKR (Rs.)</div>
@@ -98,17 +104,17 @@
                 </div>
 
                 <!-- Bill To -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 py-6 border-b border-neutral-800 text-xs">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 py-2 border-b border-neutral-800 pb-6 text-xs">
                     <div>
                         <span class="text-neutral-500 uppercase tracking-wider font-semibold block mb-1">{{ __('app.sample_customer') }}</span>
-                        <div class="font-bold text-white text-sm">Ceylon Industrial Works PLC</div>
-                        <div class="text-neutral-400 mt-0.5">88 High Level Road, Maharagama</div>
-                        <div class="text-neutral-400 mt-1 font-mono">TIN: 108472910 | VAT: 108472910-7000</div>
+                        <div class="font-bold text-white text-sm">Sample Customer PLC <span class="text-xs font-normal text-neutral-500">(Fictional)</span></div>
+                        <div class="text-neutral-400 mt-0.5">No. 50, Demo Road, Maharagama (Fictional)</div>
+                        <div class="text-neutral-400 mt-1 font-mono">Sample TIN: 000000001 | Sample VAT: 000000001-7000</div>
                     </div>
                     <div class="sm:text-right">
                         <span class="text-neutral-500 uppercase tracking-wider font-semibold block mb-1">{{ __('app.sample_original_buyer') }}</span>
-                        <div class="text-neutral-300">Inland Revenue Act No. 24 of 2017</div>
-                        <div class="text-emerald-400 font-mono text-[11px] mt-0.5">Valid Sequential Number Record ✓</div>
+                        <div class="text-neutral-400">Demonstration Layout Preview</div>
+                        <div class="text-amber-400/90 font-mono text-[11px] mt-0.5">Fictional Data — Not a Real Tax Document</div>
                     </div>
                 </div>
 
@@ -134,7 +140,7 @@
                                 </td>
                                 <td class="py-3 text-right">10</td>
                                 <td class="py-3 text-right">15,000.00</td>
-                                <td x-show="docType === 'vat'" class="py-3 text-right text-emerald-400">18%</td>
+                                <td x-show="docType === 'vat'" class="py-3 text-right text-emerald-400">18% <span class="text-[10px] text-neutral-500">(Sample)</span></td>
                                 <td class="py-3 text-right font-semibold text-white">150,000.00</td>
                             </tr>
                             <tr>
@@ -145,7 +151,7 @@
                                 </td>
                                 <td class="py-3 text-right">1</td>
                                 <td class="py-3 text-right">45,000.00</td>
-                                <td x-show="docType === 'vat'" class="py-3 text-right text-emerald-400">18%</td>
+                                <td x-show="docType === 'vat'" class="py-3 text-right text-emerald-400">18% <span class="text-[10px] text-neutral-500">(Sample)</span></td>
                                 <td class="py-3 text-right font-semibold text-white">45,000.00</td>
                             </tr>
                         </tbody>
@@ -155,12 +161,12 @@
                 <!-- Totals Breakdown -->
                 <div class="flex flex-col sm:flex-row justify-between items-start pt-6 border-t border-neutral-800 gap-6">
                     <div class="max-w-md text-xs text-neutral-400 space-y-2">
-                        <div class="text-neutral-300 font-semibold">Compliance Note:</div>
+                        <div class="text-neutral-300 font-semibold">Illustrative Sample Disclaimer:</div>
                         <p class="text-[11px] text-neutral-500 leading-relaxed" x-show="docType === 'vat'">
-                            Official Tax Invoice under Sri Lanka Value Added Tax Act No. 14 of 2002.
+                            18% is shown strictly as an illustrative sample VAT rate. Actual tax rates, exemptions, and tax treatment depend on applicable Sri Lankan tax laws and your business registration.
                         </p>
                         <p class="text-[11px] text-neutral-500 leading-relaxed" x-show="docType === 'non_vat'" style="display: none;">
-                            Commercial Invoice by non-VAT registered entity. No input tax may be claimed.
+                            Sample commercial invoice layout for non-VAT registered businesses. Actual invoice wording depends on applicable rules.
                         </p>
                     </div>
 
@@ -170,7 +176,7 @@
                             <span class="text-white">LKR 195,000.00</span>
                         </div>
                         <div class="flex justify-between text-neutral-400" x-show="docType === 'vat'">
-                            <span>{{ __('app.sample_vat_amount') }} (18%):</span>
+                            <span>{{ __('app.sample_vat_amount') }} (18% Sample):</span>
                             <span class="text-emerald-400">+ LKR 35,100.00</span>
                         </div>
                         <div class="flex justify-between text-neutral-400" x-show="docType === 'non_vat'" style="display: none;">
@@ -226,7 +232,7 @@
             <div class="text-center max-w-3xl mx-auto space-y-3">
                 <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-neutral-900 border border-neutral-800 text-neutral-400">
                     <i data-lucide="scale" class="w-3.5 h-3.5 text-blue-400"></i>
-                    <span>Compliance</span>
+                    <span>Business Types</span>
                 </div>
                 <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">
                     {{ __('app.vat_section_title') }}
@@ -337,14 +343,14 @@
             </div>
 
             <!-- Dynamic Plans Grid -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto">
                 @foreach($plans as $plan)
-                <div class="p-8 rounded-2xl bg-neutral-900/60 border {{ $plan->slug === 'professional' ? 'border-neutral-400 ring-1 ring-neutral-400/50' : 'border-neutral-800' }} hover:border-neutral-700 transition flex flex-col justify-between space-y-6">
+                <div class="p-8 rounded-2xl bg-neutral-900/60 border {{ $plan->billing_period === 'yearly' ? 'border-neutral-400 ring-1 ring-neutral-400/50' : 'border-neutral-800' }} hover:border-neutral-700 transition flex flex-col justify-between space-y-6">
                     <div class="space-y-4">
                         <div class="flex items-center justify-between">
                             <h3 class="text-lg font-bold text-white">{{ $plan->name }}</h3>
-                            @if($plan->slug === 'professional')
-                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-white text-neutral-950">Most Popular</span>
+                            @if($plan->billing_period === 'yearly')
+                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-white text-neutral-950">{{ __('app.pricing_save_tag') }}</span>
                             @endif
                         </div>
                         <p class="text-xs text-neutral-400">{{ $plan->description }}</p>
@@ -352,31 +358,27 @@
                         <div class="pt-2">
                             <div class="flex items-baseline gap-1">
                                 <span class="text-xs text-neutral-400 font-mono">LKR</span>
-                                <span class="text-3xl font-extrabold text-white font-mono" x-show="!annual">
-                                    {{ number_format($plan->price_lkr_monthly, 0) }}
+                                <span class="text-3xl font-extrabold text-white font-mono">
+                                    {{ number_format((float) $plan->effectivePrice(), 0) }}
                                 </span>
-                                <span class="text-3xl font-extrabold text-white font-mono" x-show="annual" style="display: none;">
-                                    {{ number_format($plan->price_lkr_annually / 12, 0) }}
+                                <span class="text-xs text-neutral-500">
+                                    {{ $plan->billing_period === 'yearly' ? __('app.per_year') : __('app.per_month') }}
                                 </span>
-                                <span class="text-xs text-neutral-500"> {{ __('app.per_month') }}</span>
-                            </div>
-                            <div class="text-[11px] text-neutral-500 mt-1" x-show="annual" style="display: none;">
-                                Billed LKR {{ number_format($plan->price_lkr_annually, 0) }} {{ __('app.per_year') }}
                             </div>
                         </div>
 
                         <div class="border-t border-neutral-800 pt-4 space-y-2.5 text-xs text-neutral-300">
                             <div class="flex items-center gap-2">
                                 <i data-lucide="check" class="w-4 h-4 text-emerald-400"></i>
-                                <span>{{ $plan->max_users }} {{ $plan->max_users == 1 ? 'Team Member' : 'Team Members' }}</span>
+                                <span>1 Company per Account</span>
                             </div>
                             <div class="flex items-center gap-2">
                                 <i data-lucide="check" class="w-4 h-4 text-emerald-400"></i>
-                                <span>{{ $plan->max_invoices_per_month }} Invoices per month</span>
+                                <span>Unlimited Team Members &amp; Branches</span>
                             </div>
                             <div class="flex items-center gap-2">
                                 <i data-lucide="check" class="w-4 h-4 text-emerald-400"></i>
-                                <span>{{ $plan->max_branches }} {{ $plan->max_branches == 1 ? 'Branch Location' : 'Branches' }}</span>
+                                <span>Unlimited Tax Invoices</span>
                             </div>
                             <div class="flex items-center gap-2">
                                 <i data-lucide="check" class="w-4 h-4 text-emerald-400"></i>
@@ -384,13 +386,13 @@
                             </div>
                             <div class="flex items-center gap-2">
                                 <i data-lucide="check" class="w-4 h-4 text-emerald-400"></i>
-                                <span>Full Audit Trails & Security</span>
+                                <span>Full Audit Trails &amp; Security</span>
                             </div>
                         </div>
                     </div>
 
                     <a href="{{ route('register') }}"
-                       class="w-full py-2.5 px-4 rounded-lg text-center text-xs font-semibold transition {{ $plan->slug === 'professional' ? 'bg-white text-neutral-950 hover:bg-neutral-200 shadow' : 'bg-neutral-800 text-white hover:bg-neutral-700' }}">
+                       class="w-full py-2.5 px-4 rounded-lg text-center text-xs font-semibold transition {{ $plan->billing_period === 'yearly' ? 'bg-white text-neutral-950 hover:bg-neutral-200 shadow' : 'bg-neutral-800 text-white hover:bg-neutral-700' }}">
                         {{ __('app.nav_register') }}
                     </a>
                 </div>

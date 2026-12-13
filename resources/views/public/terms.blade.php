@@ -12,38 +12,42 @@
         </div>
 
         <div class="prose prose-invert max-w-none text-xs sm:text-sm text-neutral-300 space-y-8 rounded-3xl bg-neutral-900/60 border border-neutral-800 p-8 sm:p-12 leading-relaxed">
+            <div class="px-4 py-3 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs">
+                Notice: These terms are provided as a general service overview and are subject to formal legal review before commercial launch.
+            </div>
+
             <section class="space-y-3">
-                <h2 class="text-lg font-bold text-white">1. Agreement to Terms</h2>
+                <h2 class="text-lg font-bold text-white">1. Scope of Service</h2>
                 <p class="text-neutral-400">
-                    These Terms and Conditions constitute a legally binding agreement made between you, whether personally or on behalf of an entity ("you", "User"), and CurtissTax ("we", "us", "our"), concerning your access to and use of the CurtissTax website and software platform located at <span class="font-mono text-neutral-300">taxinvoice.trycurtiss.com</span>.
+                    These Terms govern your access to and use of the CurtissTax software platform at <span class="font-mono text-neutral-300">taxinvoice.trycurtiss.com</span>. By registering an account, you agree to use the service in accordance with applicable laws.
                 </p>
             </section>
 
             <section class="space-y-3">
-                <h2 class="text-lg font-bold text-white">2. Sri Lankan Regulatory & Invoicing Compliance</h2>
+                <h2 class="text-lg font-bold text-white">2. Independent Software & Tax Responsibility</h2>
                 <p class="text-neutral-400">
-                    CurtissTax provides business software designed to assist Sri Lankan businesses in issuing tax invoices and maintaining billing records in alignment with the Value Added Tax Act No. 14 of 2002 (as amended) and Inland Revenue Act No. 24 of 2017. Users are solely responsible for ensuring that their tax registration status, Taxpayer Identification Numbers (TIN), VAT registration numbers, and tax declarations accurately represent their lawful standing with the Department of Inland Revenue (IRD) Sri Lanka.
+                    CurtissTax is an independent business invoicing and record-management software tool. It is not affiliated with, endorsed by, or integrated with the Inland Revenue Department (IRD) or any government authority, and does not provide tax, accounting, or legal advice. You are solely responsible for verifying your tax registration status, Taxpayer Identification Numbers (TIN), VAT registration details, tax rates, and statutory compliance under applicable Sri Lankan law.
                 </p>
             </section>
 
             <section class="space-y-3">
-                <h2 class="text-lg font-bold text-white">3. Multi-Tenant Account & Ownership Structure</h2>
+                <h2 class="text-lg font-bold text-white">3. Account & Organization Structure</h2>
                 <p class="text-neutral-400">
-                    In accordance with CurtissTax platform architecture, one registered user account may own exactly one business entity. You may invite multiple authorized employees to your tenant organization subject to the seat limits of your subscription plan. You agree to protect account credentials and maintain responsibility for all activities occurring under your business organization.
+                    One registered owner account corresponds to one business entity. You may invite authorized team members to your business workspace subject to the user limits of your active plan. You are responsible for safeguarding your login credentials and all activity performed under your account.
                 </p>
             </section>
 
             <section class="space-y-3">
-                <h2 class="text-lg font-bold text-white">4. 14-Day Free Trial & Subscriptions</h2>
+                <h2 class="text-lg font-bold text-white">4. 7-Day Free Trial & Subscriptions</h2>
                 <p class="text-neutral-400">
-                    New business accounts receive an automatic 14-day free trial granting full access to system features without requiring payment card information. Upon trial expiry, the platform enters read-only mode to preserve your historical financial records until an active subscription tier is chosen. We do not delete your financial records upon trial expiration.
+                    New business accounts receive one 7-day free trial. Upon trial or subscription expiration, access to business modules is suspended until an active subscription is renewed, while historical records remain preserved in accordance with our data retention policies.
                 </p>
             </section>
 
             <section class="space-y-3">
-                <h2 class="text-lg font-bold text-white">5. Governing Law</h2>
+                <h2 class="text-lg font-bold text-white">5. Limitation of Liability</h2>
                 <p class="text-neutral-400">
-                    These Terms shall be governed by and defined following the laws of the Democratic Socialist Republic of Sri Lanka. CurtissTax and yourself irrevocably consent that the courts of Sri Lanka shall have exclusive jurisdiction to resolve any dispute.
+                    The platform is provided on an "as is" and "as available" basis without warranties of uninterrupted availability or statutory compliance. To the extent permitted by applicable law, CurtissTax is not liable for indirect, incidental, or consequential damages arising from use of the service.
                 </p>
             </section>
         </div>

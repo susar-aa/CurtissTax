@@ -17,14 +17,15 @@ class RegistrationAndBusinessTest extends TestCase
     {
         $service = app(BusinessRegistrationService::class);
 
+        $tin = (string) random_int(100000000, 999999999);
         $data = [
             'name' => 'Kavinda Jayasuriya',
-            'email' => 'kavinda.' . time() . '@testbusiness.lk',
+            'email' => 'kavinda.' . uniqid() . '@testbusiness.lk',
             'phone' => '+94 71 999 8888',
             'password' => 'SecurePass123!',
             'business_name' => 'Lanka Cloud Technologies',
-            'tin' => '998877665',
-            'vat_number' => '998877665-7000',
+            'tin' => $tin,
+            'vat_number' => $tin . '-7000',
             'is_vat_registered' => true,
             'city' => 'Kandy',
             'district' => 'Kandy',
@@ -53,16 +54,16 @@ class RegistrationAndBusinessTest extends TestCase
         $this->assertEquals($result['user']->id, $result['membership']->user_id);
         $this->assertEquals($result['business']->id, $result['user']->current_business_id);
 
-        // 4. Verify 14-Day Free Trial Calculation
+        // 4. Verify 7-Day Free Trial Calculation
         $this->assertEquals('trial', $result['business']->subscription_status);
         $this->assertNotNull($result['business']->trial_starts_at);
         $this->assertNotNull($result['business']->trial_ends_at);
 
         $diffInDays = round($result['business']->trial_starts_at->floatDiffInDays($result['business']->trial_ends_at));
-        $this->assertEquals(14, $diffInDays);
+        $this->assertEquals(7, $diffInDays);
         $this->assertTrue($result['business']->isTrialActive());
         $this->assertFalse($result['business']->isTrialExpired());
-        $this->assertEquals(14, $result['business']->daysRemainingInTrial());
+        $this->assertEquals(7, $result['business']->daysRemainingInTrial());
 
         // 5. Verify Settings
         $this->assertInstanceOf(BusinessSetting::class, $result['settings']);

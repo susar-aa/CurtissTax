@@ -23,7 +23,7 @@
 
         <!-- 6 Core Feature Pillars -->
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            <!-- 1. IRD Compliance -->
+            <!-- 1. Structured Tax Formatting -->
             <div class="p-8 rounded-2xl bg-neutral-900/60 border border-neutral-800 hover:border-neutral-700 transition space-y-4">
                 <div class="w-12 h-12 rounded-xl bg-neutral-800 flex items-center justify-center text-white">
                     <i data-lucide="file-text" class="w-6 h-6"></i>

@@ -62,7 +62,7 @@ class TeamController extends Controller
         $business = app('current_business');
         $user = auth()->user();
 
-        if (!$user->hasPermission('team.invite', $business->id)) {
+        if (!$user->hasPermission('team.manage', $business->id) && !$user->hasPermission('team.invite', $business->id)) {
             abort(403, __('app.unauthorized_permission'));
         }
 

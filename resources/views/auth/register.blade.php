@@ -127,7 +127,7 @@
 
             <button type="submit"
                     class="w-full py-3 px-4 rounded-lg bg-white text-neutral-950 font-bold text-xs hover:bg-neutral-200 transition shadow-lg mt-6">
-                {{ __('auth.register_button') }} (14 Days Free)
+                {{ __('auth.register_button') }} (7 Days Free)
             </button>
 
             <div class="text-center text-xs text-neutral-500">

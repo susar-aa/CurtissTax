@@ -9,11 +9,20 @@ class CheckSubscriptionStatus
 {
     /**
      * Enforces trial and subscription restrictions.
-     * Expired accounts retain full read-only access to historical records,
-     * but are restricted from creating or modifying financial documents.
+     * Expired accounts are blocked from all business modules (including read-only pages)
+     * and may only access subscription/payment and essential auth/logout routes.
+     * Super Admin is never affected by customer subscription restrictions.
      */
     public function handle(Request $request, Closure $next)
     {
+        if (auth()->check() && auth()->user()->is_super_admin) {
+            return $next($request);
+        }
+
+        if ($request->is('admin*')) {
+            return $next($request);
+        }
+
         $business = app()->has('current_business') ? app('current_business') : null;
 
         if (!$business && auth()->check() && auth()->user()->currentBusiness) {
@@ -24,30 +33,21 @@ class CheckSubscriptionStatus
             return $next($request);
         }
 
-        // Check if subscription or trial has expired
         if ($business->isTrialExpired() && !$business->hasActiveSubscription()) {
-            // Update business status if not yet marked expired
             if ($business->subscription_status !== 'expired') {
                 $business->update(['subscription_status' => 'expired']);
             }
 
-            // Read-only access allowed for GET/HEAD requests
-            if ($request->isMethodSafe()) {
-                view()->share('subscriptionExpiredNotice', true);
+            // Allow only subscription/payment pages and essential auth/logout/locale routes
+            if ($request->is('app/subscription*') || $request->is('logout') || $request->is('locale/*')) {
                 return $next($request);
             }
 
-            // If attempting a state-changing action, check if it's the subscription renewal/checkout flow
-            if ($request->is('app/subscription*') || $request->is('app/profile*') || $request->is('logout')) {
-                return $next($request);
-            }
-
-            // Block mutating financial actions with localized response
             if ($request->expectsJson()) {
                 return response()->json([
                     'error' => __('app.subscription_expired_title'),
                     'message' => __('app.subscription_expired_desc'),
-                    'read_only' => true,
+                    'subscription_required' => true,
                 ], 403);
             }
 

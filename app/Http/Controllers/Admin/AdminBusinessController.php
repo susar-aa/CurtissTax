@@ -5,7 +5,12 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Business;
+use App\Models\SubscriptionManualAdjustment;
+use App\Models\SubscriptionPlan;
+use App\Services\SubscriptionService;
+use DomainException;
 use Illuminate\Http\Request;
+use InvalidArgumentException;
 
 class AdminBusinessController extends Controller
 {
@@ -62,5 +67,68 @@ class AdminBusinessController extends Controller
 
         return redirect()->back()
             ->with('success', "Business {$business->name} status changed to {$newStatus}");
+    }
+
+    public function subscription(Business $business, SubscriptionService $subscriptionService)
+    {
+        $subscriptionService->syncState($business);
+        $business->refresh()->load(['currentPlan', 'latestSubscription.plan', 'owner']);
+
+        $plans = SubscriptionPlan::where('is_active', true)
+            ->whereIn('billing_period', [SubscriptionPlan::PERIOD_MONTHLY, SubscriptionPlan::PERIOD_YEARLY])
+            ->orderBy('sort_order', 'asc')
+            ->get();
+
+        $ledger = $business->subscriptions()
+            ->join('subscription_plans', 'business_subscriptions.plan_id', '=', 'subscription_plans.id')
+            ->select([
+                'business_subscriptions.id',
+                'business_subscriptions.billing_period',
+                'business_subscriptions.status',
+                'business_subscriptions.starts_at',
+                'business_subscriptions.ends_at',
+                'business_subscriptions.trial_ends_at',
+                'business_subscriptions.renewal_type',
+                'business_subscriptions.payment_method',
+                'business_subscriptions.reference_note',
+                'subscription_plans.name as plan_name',
+            ])
+            ->orderByDesc('business_subscriptions.id')
+            ->get();
+
+        $adjustments = SubscriptionManualAdjustment::where('business_id', $business->id)
+            ->with(['admin', 'plan'])
+            ->orderByDesc('id')
+            ->get();
+
+        return view('admin.businesses.subscription', compact('business', 'plans', 'ledger', 'adjustments'));
+    }
+
+    public function adjustSubscription(Request $request, Business $business, SubscriptionService $subscriptionService)
+    {
+        $validated = $request->validate([
+            'subscription_plan_id' => ['required', 'integer'],
+            'reason' => ['required', 'string', 'min:3', 'max:1000'],
+        ]);
+
+        $plan = SubscriptionPlan::find($validated['subscription_plan_id']);
+        if (!$plan) {
+            return back()->withInput()->withErrors(['subscription_plan_id' => 'Selected subscription plan does not exist.']);
+        }
+
+        try {
+            $result = $subscriptionService->manualAdjustSubscription(
+                $business,
+                $plan,
+                auth()->user(),
+                $validated['reason']
+            );
+        } catch (DomainException|InvalidArgumentException $e) {
+            return back()->withInput()->withErrors(['adjustment' => $e->getMessage()]);
+        }
+
+        return redirect()
+            ->route('admin.businesses.subscription', $business)
+            ->with('success', "Subscription manually adjusted ({$result['adjustment']->action_type}) for '{$business->name}'.");
     }
 }

@@ -30,33 +30,34 @@ class PublicPagesTest extends TestCase
     }
 
     /**
-     * Test home page renders key SaaS content and dynamic subscription plans.
+     * Test home page renders key SaaS content, fictional sample markers, and dynamic subscription plans.
      */
     public function test_home_page_contains_expected_content_and_plans(): void
     {
         $response = $this->get('/');
         $response->assertStatus(200);
         $response->assertSee(__('app.brand'));
-        $response->assertSee('Starter');
-        $response->assertSee('Professional');
-        $response->assertSee('Enterprise');
-        $response->assertSee('CTX-2026-0042');
-        $response->assertSee('102938475');
+        $response->assertSee('Monthly Plan');
+        $response->assertSee('Yearly Plan');
+        $response->assertSee('SAMPLE-2026-0001');
+        $response->assertSee('000000000');
+        $response->assertSee('Fictional Demonstration Data');
+        $response->assertDontSee('Gazette 2481/22');
+        $response->assertDontSee('Save 20%');
     }
 
     /**
-     * Test pricing page displays LKR amounts and toggle structure.
+     * Test pricing page displays LKR amounts and accurate annual savings.
      */
     public function test_pricing_page_displays_active_plans(): void
     {
         $response = $this->get('/pricing');
         $response->assertStatus(200);
-        $response->assertSee('Starter');
-        $response->assertSee('2,500');
-        $response->assertSee('Professional');
-        $response->assertSee('5,000');
-        $response->assertSee('Enterprise');
-        $response->assertSee('12,500');
+        $response->assertSee('Monthly Plan');
+        $response->assertSee('2,499');
+        $response->assertSee('Yearly Plan');
+        $response->assertSee('25,000');
+        $response->assertDontSee('Save 20%');
     }
 
     /**
@@ -101,5 +102,17 @@ class PublicPagesTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee(route('login'));
         $response->assertSee(route('register'));
+    }
+
+    /**
+     * Test light theme is the default (no hardcoded class="dark" on html) and theme toggle renders.
+     */
+    public function test_light_theme_is_default_and_toggle_is_present(): void
+    {
+        $response = $this->get('/');
+        $response->assertStatus(200);
+        $response->assertDontSee('<html lang="en" class="dark">', false);
+        $response->assertSee('ct_theme');
+        $response->assertSee('toggleTheme()');
     }
 }

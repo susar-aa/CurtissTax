@@ -22,7 +22,7 @@
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-10">
-            <!-- Contact Details Cards -->
+            <!-- Configured Platform Details -->
             <div class="space-y-6 lg:col-span-1">
                 <div class="p-6 rounded-2xl bg-neutral-900/60 border border-neutral-800 space-y-2">
                     <div class="flex items-center gap-3">
@@ -32,7 +32,7 @@
                         <h2 class="text-sm font-bold text-white">{{ __('app.contact_office_title') }}</h2>
                     </div>
                     <p class="text-xs text-neutral-400 leading-relaxed pl-12">
-                        CurtissTax Technologies, Level 12, World Trade Center, Colombo 01, Sri Lanka
+                        Colombo, Sri Lanka
                     </p>
                 </div>
 
@@ -43,20 +43,24 @@
                         </div>
                         <h2 class="text-sm font-bold text-white">{{ __('app.contact_email_title') }}</h2>
                     </div>
-                    <p class="text-xs text-neutral-400 leading-relaxed pl-12 font-mono">
-                        support@taxinvoice.trycurtiss.com
+                    <p class="text-xs text-neutral-400 leading-relaxed pl-12">
+                        @if(config('mail.from.address') && !str_contains(config('mail.from.address'), 'example.com'))
+                            <span class="font-mono">{{ config('mail.from.address') }}</span>
+                        @else
+                            Use the inquiry form to reach our team.
+                        @endif
                     </p>
                 </div>
 
                 <div class="p-6 rounded-2xl bg-neutral-900/60 border border-neutral-800 space-y-2">
                     <div class="flex items-center gap-3">
                         <div class="w-9 h-9 rounded-lg bg-neutral-800 flex items-center justify-center text-white">
-                            <i data-lucide="phone" class="w-4 h-4"></i>
+                            <i data-lucide="globe" class="w-4 h-4"></i>
                         </div>
-                        <h2 class="text-sm font-bold text-white">{{ __('app.contact_phone_title') }}</h2>
+                        <h2 class="text-sm font-bold text-white">Platform Domain</h2>
                     </div>
                     <p class="text-xs text-neutral-400 leading-relaxed pl-12 font-mono">
-                        +94 (11) 234-5678 / +94 (77) 123-4567
+                        {{ parse_url(config('app.url'), PHP_URL_HOST) ?: 'taxinvoice.trycurtiss.com' }}
                     </p>
                 </div>
             </div>
@@ -65,7 +69,7 @@
             <div class="lg:col-span-2 p-8 sm:p-10 rounded-3xl bg-neutral-900/60 border border-neutral-800 space-y-6">
                 <div>
                     <h2 class="text-lg font-bold text-white">{{ __('app.contact_form_title') }}</h2>
-                    <p class="text-xs text-neutral-400 mt-1">Our support team responds within one business day.</p>
+                    <p class="text-xs text-neutral-400 mt-1">Share your inquiry details below.</p>
                 </div>
 
                 <form action="#" method="POST" class="space-y-4" onsubmit="event.preventDefault(); alert('{{ __('app.contact_msg_sent') }}');">
@@ -74,14 +78,14 @@
                             <label class="block text-xs font-medium text-neutral-300 mb-1.5">Your Name</label>
                             <input type="text"
                                    required
-                                   placeholder="e.g. Priyantha Silva"
+                                   placeholder="Your full name"
                                    class="w-full px-3.5 py-2.5 rounded-lg bg-neutral-950 border border-neutral-800 text-white text-xs placeholder-neutral-600 focus:outline-none focus:border-neutral-500 transition">
                         </div>
                         <div>
                             <label class="block text-xs font-medium text-neutral-300 mb-1.5">Business Email</label>
                             <input type="email"
                                    required
-                                   placeholder="priyantha@example.lk"
+                                   placeholder="you@company.lk"
                                    class="w-full px-3.5 py-2.5 rounded-lg bg-neutral-950 border border-neutral-800 text-white text-xs placeholder-neutral-600 focus:outline-none focus:border-neutral-500 transition">
                         </div>
                     </div>
@@ -90,7 +94,7 @@
                         <div>
                             <label class="block text-xs font-medium text-neutral-300 mb-1.5">Phone Number</label>
                             <input type="tel"
-                                   placeholder="+94 77 123 4567"
+                                   placeholder="+94 ..."
                                    class="w-full px-3.5 py-2.5 rounded-lg bg-neutral-950 border border-neutral-800 text-white text-xs placeholder-neutral-600 focus:outline-none focus:border-neutral-500 transition">
                         </div>
                         <div>
