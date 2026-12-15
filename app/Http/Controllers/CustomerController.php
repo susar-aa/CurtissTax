@@ -88,7 +88,9 @@ class CustomerController extends Controller
             abort(403, __('app.unauthorized_permission'));
         }
 
-        return view('app.customers.create', compact('business'));
+        $suggestedCustomerCode = $this->generateNextCustomerCode($business->id);
+
+        return view('app.customers.create', compact('business', 'suggestedCustomerCode'));
     }
 
     public function store(Request $request)
@@ -217,6 +219,10 @@ class CustomerController extends Controller
             $request->merge(['tin' => $trimmedTin === '' ? null : $trimmedTin]);
         }
 
+        if (!$ignoreId && !$request->filled('customer_code')) {
+            $request->merge(['customer_code' => $this->generateNextCustomerCode($businessId)]);
+        }
+
         $tinRegex = config('vat.tin_regex', '/^\d{9}$/');
         $vatRegex = config('vat.vat_number_regex', '/^[A-Za-z0-9\-]{6,30}$/');
 
@@ -269,6 +275,20 @@ class CustomerController extends Controller
         }
 
         return $validated;
+    }
+
+    private function generateNextCustomerCode(int $businessId): string
+    {
+        $next = Customer::where('business_id', $businessId)->count() + 1;
+        do {
+            $candidate = 'CUST-' . str_pad((string) $next, 4, '0', STR_PAD_LEFT);
+            $exists = Customer::where('business_id', $businessId)
+                ->where('customer_code', $candidate)
+                ->exists();
+            $next++;
+        } while ($exists);
+
+        return $candidate;
     }
 
     private function duplicateConstraintError(QueryException $e)

@@ -108,6 +108,8 @@ Route::prefix('app')->name('app.')->middleware(['auth', 'tenant', 'subscription'
     Route::put('/tax-invoices/{taxInvoice}', [TaxInvoiceController::class, 'update'])->name('tax-invoices.update');
     Route::post('/tax-invoices/{taxInvoice}/issue', [TaxInvoiceController::class, 'issue'])->name('tax-invoices.issue');
     Route::get('/tax-invoices/{taxInvoice}/pdf', [TaxInvoiceController::class, 'pdf'])->name('tax-invoices.pdf');
+    Route::post('/tax-invoices/quick-product', [TaxInvoiceController::class, 'quickStoreProduct'])->name('tax-invoices.quick-product');
+    Route::post('/tax-invoices/quick-category', [TaxInvoiceController::class, 'quickStoreCategory'])->name('tax-invoices.quick-category');
 
     // Commercial Invoices (Stage 9)
     Route::get('/commercial-invoices', [CommercialInvoiceController::class, 'index'])->name('commercial-invoices.index');

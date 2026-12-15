@@ -14,7 +14,8 @@ class AdminPlanController extends Controller
 {
     public function index()
     {
-        $plans = SubscriptionPlan::orderBy('sort_order', 'asc')
+        $plans = SubscriptionPlan::whereIn('slug', ['free-trial', 'monthly', 'yearly'])
+            ->orderBy('sort_order', 'asc')
             ->orderBy('id', 'asc')
             ->get();
 

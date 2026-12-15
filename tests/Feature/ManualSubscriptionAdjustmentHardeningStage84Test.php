@@ -53,37 +53,41 @@ class ManualSubscriptionAdjustmentHardeningStage84Test extends TestCase
             'is_active' => true,
         ]);
 
-        $res = app(SubscriptionService::class)->manualAdjustSubscription(
-            $biz,
-            $plan,
-            $admin,
-            'Testing FK RESTRICT retention'
-        );
-        $adj = $res['adjustment'];
-        $sub = $res['subscription'];
-
-        // 1. Deleting the business directly in SQL must fail (RESTRICT, not CASCADE)
         try {
-            DB::table('businesses')->where('id', $biz->id)->delete();
-            $this->fail('Expected QueryException when deleting business referenced by manual adjustments.');
-        } catch (QueryException $e) {
-            $this->assertNotNull(SubscriptionManualAdjustment::find($adj->id));
-        }
+            $res = app(SubscriptionService::class)->manualAdjustSubscription(
+                $biz,
+                $plan,
+                $admin,
+                'Testing FK RESTRICT retention'
+            );
+            $adj = $res['adjustment'];
+            $sub = $res['subscription'];
 
-        // 2. Deleting the referenced subscription plan must fail (RESTRICT)
-        try {
-            DB::table('subscription_plans')->where('id', $plan->id)->delete();
-            $this->fail('Expected QueryException when deleting plan referenced by manual adjustments.');
-        } catch (QueryException $e) {
-            $this->assertNotNull(SubscriptionManualAdjustment::find($adj->id));
-        }
+            // 1. Deleting the business directly in SQL must fail (RESTRICT, not CASCADE)
+            try {
+                DB::table('businesses')->where('id', $biz->id)->delete();
+                $this->fail('Expected QueryException when deleting business referenced by manual adjustments.');
+            } catch (QueryException $e) {
+                $this->assertNotNull(SubscriptionManualAdjustment::find($adj->id));
+            }
 
-        // 3. Deleting the referenced business_subscription must fail (RESTRICT + trigger/FK)
-        try {
-            DB::table('business_subscriptions')->where('id', $sub->id)->delete();
-            $this->fail('Expected QueryException when deleting subscription referenced by manual adjustments.');
-        } catch (QueryException $e) {
-            $this->assertNotNull(SubscriptionManualAdjustment::find($adj->id));
+            // 2. Deleting the referenced subscription plan must fail (RESTRICT)
+            try {
+                DB::table('subscription_plans')->where('id', $plan->id)->delete();
+                $this->fail('Expected QueryException when deleting plan referenced by manual adjustments.');
+            } catch (QueryException $e) {
+                $this->assertNotNull(SubscriptionManualAdjustment::find($adj->id));
+            }
+
+            // 3. Deleting the referenced business_subscription must fail (RESTRICT + trigger/FK)
+            try {
+                DB::table('business_subscriptions')->where('id', $sub->id)->delete();
+                $this->fail('Expected QueryException when deleting subscription referenced by manual adjustments.');
+            } catch (QueryException $e) {
+                $this->assertNotNull(SubscriptionManualAdjustment::find($adj->id));
+            }
+        } finally {
+            $plan->update(['is_active' => false]);
         }
     }
 

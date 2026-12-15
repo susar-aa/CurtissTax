@@ -260,21 +260,29 @@ class ProductController extends Controller
 
     private function getEligibleVatRules(?int $preserveRuleId = null)
     {
+        $today = now()->toDateString();
+
         return VatRule::whereIn('category', [
                 VatRule::CATEGORY_STANDARD,
                 VatRule::CATEGORY_ZERO_RATED,
                 VatRule::CATEGORY_EXEMPT,
                 VatRule::CATEGORY_OUT_OF_SCOPE,
             ])
-            ->where(function ($q) use ($preserveRuleId) {
-                $q->where('is_active', true);
+            ->where(function ($q) use ($preserveRuleId, $today) {
+                $q->where(function ($active) use ($today) {
+                    $active->where('is_active', true)
+                        ->where(function ($d) use ($today) {
+                            $d->whereNull('effective_to')
+                                ->orWhere('effective_to', '>=', $today);
+                        });
+                });
                 if ($preserveRuleId) {
                     $q->orWhere('id', $preserveRuleId);
                 }
             })
             ->orderBy('category')
             ->orderByDesc('effective_from')
-            ->get(['id', 'code', 'name', 'category', 'supply_type', 'legal_reference', 'qualifying_conditions', 'requires_evidence', 'is_active']);
+            ->get(['id', 'code', 'name', 'category', 'supply_type', 'rate', 'description', 'legal_reference', 'qualifying_conditions', 'requires_evidence', 'is_active']);
     }
 
     private function validateProduct(Request $request, int $businessId, ?Product $existingProduct = null): array

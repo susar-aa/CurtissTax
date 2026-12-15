@@ -20,7 +20,10 @@
                 </select>
             </div>
             <div>
-                <label class="block text-xs font-medium text-neutral-300 mb-1.5">{{ __('app.product_code') }} *</label>
+                <label class="block text-xs font-medium text-neutral-300 mb-1.5">
+                    {{ __('app.product_code') }} *
+                    <x-info-tip title="{{ __('app.product_code') }}" text="Unique SKU or service code within your business (e.g. PRD-001, SRV-10)." />
+                </label>
                 <input type="text" name="code" value="{{ old('code', $product->code ?? '') }}" required placeholder="e.g. PRD-001"
                        class="w-full px-3 py-2 rounded-lg bg-neutral-950 border border-neutral-800 text-white text-xs font-mono">
             </div>
@@ -58,21 +61,50 @@
                        class="w-full px-3 py-2 rounded-lg bg-neutral-950 border border-neutral-800 text-white text-xs font-mono">
             </div>
             <div>
-                <label class="block text-xs font-medium text-neutral-300 mb-1.5">{{ __('app.vat_classification') }} *</label>
-                <select name="vat_rule_id" required class="w-full px-3 py-2 rounded-lg bg-neutral-950 border border-neutral-800 text-white text-xs">
-                    @foreach($vatRules as $rule)
-                        <option value="{{ $rule->id }}" {{ (int) old('vat_rule_id', $product->vat_rule_id ?? 0) === $rule->id ? 'selected' : '' }}>
-                            {{ $rule->name }} [{{ $rule->category }}]
-                        </option>
-                    @endforeach
-                </select>
-                <p class="text-[11px] text-neutral-500 mt-1">{{ __('app.vat_classification_help') }}</p>
-            </div>
-        </div>
+                <label class="block text-xs font-medium text-neutral-300 mb-1.5">
+                    {{ __('app.vat_classification') }} *
+                    <x-info-tip title="{{ __('app.vat_classification') }}" text="Default Sri Lankan VAT treatment for this product or service. Standard Rated applies ordinary VAT; Zero-Rated is 0% (exports); Exempt & Out of Scope carry no VAT." />
+                </label>
+                @php
+                    $sortedVatRules = $vatRules->sortBy(fn ($r) => match ($r->category) {
+                        'standard' => 1,
+                        'zero_rated' => 2,
+                        'exempt' => 3,
+                        'out_of_scope' => 4,
+                        default => 5,
+                    })->values();
+                    $defaultVatRuleId = $sortedVatRules->firstWhere('category', 'standard')?->id ?? ($sortedVatRules->first()?->id ?? '');
 
-        <div>
-            <label class="block text-xs font-medium text-neutral-300 mb-1.5">{{ __('app.description') }}</label>
-            <textarea name="description" rows="3" class="w-full px-3 py-2 rounded-lg bg-neutral-950 border border-neutral-800 text-white text-xs">{{ old('description', $product->description ?? '') }}</textarea>
+                    $vatRuleOptions = $sortedVatRules->map(function ($rule) {
+                        $badge = match ($rule->category) {
+                            'standard' => number_format((float) $rule->rate, 2) . '%',
+                            'zero_rated' => '0.00%',
+                            'exempt' => 'Exempt',
+                            'out_of_scope' => 'Out of Scope',
+                            default => $rule->category,
+                        };
+                        $desc = $rule->description ?: ($rule->qualifying_conditions ?: match ($rule->category) {
+                            'standard' => 'General taxable goods and services supplied in Sri Lanka.',
+                            'zero_rated' => 'Direct exports and qualifying international services taxed at 0%.',
+                            'exempt' => 'Goods and services exempt under the First Schedule of the VAT Act.',
+                            'out_of_scope' => 'Transactions outside the scope of the Sri Lankan VAT Act.',
+                            default => '',
+                        });
+                        return [
+                            'value' => (string) $rule->id,
+                            'label' => $badge . ' — ' . $rule->name,
+                            'description' => $desc,
+                            'badge' => $badge,
+                        ];
+                    })->values()->all();
+                @endphp
+                <x-ui-select
+                    name="vat_rule_id"
+                    :options="$vatRuleOptions"
+                    :selected="old('vat_rule_id', $product->vat_rule_id ?? $defaultVatRuleId)"
+                    placeholder="Select VAT classification"
+                    :required="true" />
+            </div>
         </div>
     </div>
 

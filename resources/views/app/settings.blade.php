@@ -149,9 +149,10 @@
                            class="w-full px-3 py-2 rounded-lg bg-neutral-950 border border-neutral-800 text-white text-xs font-mono focus:ring-2 focus:ring-neutral-700 focus:outline-none disabled:opacity-60"
                            placeholder="100000000">
                 </div>
-                <div>
+                <div x-show="isVat" x-transition>
                     <label class="block text-xs font-medium text-neutral-300 mb-1.5">
                         {{ __('app.vat_number') }} <span x-show="isVat" class="text-emerald-400">*</span>
+                        <x-info-tip title="{{ __('app.vat_number') }}" text="Your IRD VAT Registration Number (usually your 9-digit TIN + -7000). Required to issue statutory Tax Invoices." />
                     </label>
                     <input type="text" name="vat_number" value="{{ old('vat_number', $business->vat_number) }}" @disabled(!$canManage)
                            class="w-full px-3 py-2 rounded-lg bg-neutral-950 border border-neutral-800 text-white text-xs font-mono focus:ring-2 focus:ring-neutral-700 focus:outline-none disabled:opacity-60"
@@ -169,6 +170,7 @@
                         <label for="is_vat_registered" class="text-xs text-neutral-200 font-semibold cursor-pointer">
                             {{ __('app.is_vat_registered') }}
                         </label>
+                        <x-info-tip title="{{ __('app.is_vat_registered') }}" text="Enable this only if your business is actively registered for VAT with the Sri Lanka Inland Revenue Department (IRD)." />
                     </div>
                     <p class="text-[11px] text-neutral-400 mt-1 pl-6">{{ __('app.vat_registered_help') }}</p>
                 </div>

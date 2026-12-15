@@ -361,12 +361,8 @@ class TaxInvoiceService
     /**
      * Server-side line & total calculation delegating all VAT rule resolution and tax math to VatCalculationService.
      */
-    public function calculateLines(Business $business, string $supplyDate, string $pricingMode, array $linesInput): array
+    public function calculateLines(Business $business, string $supplyDate, string $pricingMode, array $linesInput, bool $persistCustomProducts = true): array
     {
-        if (empty($linesInput)) {
-            throw new InvalidArgumentException('At least one invoice line item is required.');
-        }
-
         $isInclusive = $pricingMode === TaxInvoice::PRICING_INCLUSIVE;
         $calculatedLines = [];
 
@@ -379,6 +375,23 @@ class TaxInvoiceService
         $outOfScopeAmount = '0.00';
         $vatTotal = '0.00';
         $grandTotal = '0.00';
+
+        if (empty($linesInput)) {
+            return [
+                'lines' => [],
+                'totals' => [
+                    'subtotal_before_discount' => $subtotalBeforeDiscount,
+                    'discount_total' => $discountTotal,
+                    'net_total' => $netTotal,
+                    'taxable_amount' => $taxableAmount,
+                    'zero_rated_amount' => $zeroRatedAmount,
+                    'exempt_amount' => $exemptAmount,
+                    'out_of_scope_amount' => $outOfScopeAmount,
+                    'vat_total' => $vatTotal,
+                    'grand_total' => $grandTotal,
+                ],
+            ];
+        }
 
         $taxableLineCount = 0;
         $integralDisclosureCount = 0;
@@ -475,15 +488,62 @@ class TaxInvoiceService
                 $outOfScopeAmount = DecimalMath::add($outOfScopeAmount, $vatCalc['net_amount'], 2);
             }
 
+            $itemType = in_array(($raw['item_type'] ?? $product?->item_type), ['product', 'service'], true)
+                ? ($raw['item_type'] ?? $product?->item_type)
+                : 'product';
+            $unitOfMeasure = $this->nullableTrim($raw['unit_of_measure'] ?? ($product?->unit_of_measure ?? null));
+
+            // Auto-save custom product line into company inventory for future reuse
+            if ($product === null && $persistCustomProducts) {
+                $product = Product::withoutGlobalScopes()
+                    ->where('business_id', $business->id)
+                    ->whereRaw('LOWER(name) = ?', [mb_strtolower($description)])
+                    ->first();
+
+                if ($product === null) {
+                    $nextProdNum = Product::withoutGlobalScopes()->where('business_id', $business->id)->count() + 1;
+                    $customCode = $this->nullableTrim($raw['item_code'] ?? null);
+                    if ($customCode === null) {
+                        do {
+                            $candidateCode = 'PRD-' . str_pad((string) $nextProdNum, 4, '0', STR_PAD_LEFT);
+                            $codeExists = Product::withoutGlobalScopes()
+                                ->where('business_id', $business->id)
+                                ->where('code', $candidateCode)
+                                ->exists();
+                            $nextProdNum++;
+                        } while ($codeExists);
+                        $customCode = $candidateCode;
+                    }
+
+                    $product = Product::create([
+                        'business_id' => $business->id,
+                        'item_type' => $itemType,
+                        'code' => $customCode,
+                        'name' => mb_substr($description, 0, 255),
+                        'description' => $description,
+                        'unit_of_measure' => $unitOfMeasure ?? 'pcs',
+                        'selling_price' => DecimalMath::roundHalfUp($unitPrice, 2),
+                        'vat_rule_id' => $vatCalc['rule_id'],
+                        'vat_category' => $vatCalc['category'],
+                        'vat_supply_type' => $vatCalc['supply_type'],
+                        'is_active' => true,
+                        'created_by_user_id' => auth()->id(),
+                        'updated_by_user_id' => auth()->id(),
+                    ]);
+
+                    AuditLog::log('product_created', $product, null, $product->only([
+                        'code', 'item_type', 'name', 'selling_price', 'vat_category', 'vat_supply_type', 'is_active',
+                    ]));
+                }
+            }
+
             $calculatedLines[] = [
                 'line_number' => $idx + 1,
                 'product_id' => $product?->id,
-                'item_type' => in_array(($raw['item_type'] ?? $product?->item_type), ['product', 'service'], true)
-                    ? ($raw['item_type'] ?? $product?->item_type)
-                    : 'product',
+                'item_type' => $itemType,
                 'item_code' => $this->nullableTrim($raw['item_code'] ?? ($product?->code ?? null)),
                 'description' => $description,
-                'unit_of_measure' => $this->nullableTrim($raw['unit_of_measure'] ?? ($product?->unit_of_measure ?? null)),
+                'unit_of_measure' => $unitOfMeasure,
                 'quantity' => DecimalMath::roundHalfUp($quantity, 4),
                 'unit_price' => DecimalMath::roundHalfUp($unitPrice, 2),
                 'discount_amount' => $discountAmount,
@@ -585,19 +645,72 @@ class TaxInvoiceService
             $customerType = Customer::TYPE_BUSINESS;
         }
 
+        $isVatRegistered = array_key_exists('customer_is_vat_registered', $data)
+            ? (bool) $data['customer_is_vat_registered']
+            : (bool) ($customer?->is_vat_registered ?? false);
+        $contactPerson = $this->nullableTrim($data['customer_contact_person'] ?? ($customer?->contact_person ?? null));
+        $phone = $this->nullableTrim($data['customer_phone'] ?? ($customer?->phone ?? null));
+        $email = $this->nullableTrim($data['customer_email'] ?? ($customer?->email ?? null));
+        $customerCode = $this->nullableTrim($data['customer_code'] ?? ($customer?->customer_code ?? null));
+
+        // Automatically save manual customer into the business's customer directory
+        if ($customer === null) {
+            if ($tin !== null) {
+                $customer = Customer::withoutGlobalScopes()
+                    ->where('business_id', $business->id)
+                    ->where('tin', $tin)
+                    ->first();
+            }
+
+            if ($customer === null) {
+                $nextCodeNum = Customer::withoutGlobalScopes()->where('business_id', $business->id)->count() + 1;
+                if ($customerCode === null) {
+                    do {
+                        $candidateCode = 'CUST-' . str_pad((string) $nextCodeNum, 4, '0', STR_PAD_LEFT);
+                        $exists = Customer::withoutGlobalScopes()
+                            ->where('business_id', $business->id)
+                            ->where('customer_code', $candidateCode)
+                            ->exists();
+                        $nextCodeNum++;
+                    } while ($exists);
+                    $customerCode = $candidateCode;
+                }
+
+                $customer = Customer::create([
+                    'business_id' => $business->id,
+                    'customer_type' => $customerType,
+                    'customer_code' => $customerCode,
+                    'name' => $name,
+                    'contact_person' => $contactPerson,
+                    'tin' => $tin,
+                    'is_vat_registered' => $isVatRegistered,
+                    'vat_number' => $isVatRegistered ? $vatNumber : null,
+                    'phone' => $phone,
+                    'email' => $email,
+                    'billing_address_line1' => $billingAddress,
+                    'country' => 'LK',
+                    'is_active' => true,
+                    'created_by_user_id' => auth()->id(),
+                    'updated_by_user_id' => auth()->id(),
+                ]);
+
+                AuditLog::log('customer_created', $customer, null, $customer->only([
+                    'customer_code', 'customer_type', 'name', 'tin', 'is_vat_registered', 'vat_number', 'is_active',
+                ]));
+            }
+        }
+
         return [
-            'customer_id' => $customer?->id,
+            'customer_id' => $customer->id,
             'customer_type' => $customerType,
             'customer_name' => $name,
-            'customer_code' => $this->nullableTrim($data['customer_code'] ?? ($customer?->customer_code ?? null)),
+            'customer_code' => $customerCode ?? $customer->customer_code,
             'customer_tin' => $tin,
-            'customer_is_vat_registered' => array_key_exists('customer_is_vat_registered', $data)
-                ? (bool) $data['customer_is_vat_registered']
-                : (bool) ($customer?->is_vat_registered ?? false),
+            'customer_is_vat_registered' => $isVatRegistered,
             'customer_vat_number' => $vatNumber,
-            'customer_contact_person' => $this->nullableTrim($data['customer_contact_person'] ?? ($customer?->contact_person ?? null)),
-            'customer_phone' => $this->nullableTrim($data['customer_phone'] ?? ($customer?->phone ?? null)),
-            'customer_email' => $this->nullableTrim($data['customer_email'] ?? ($customer?->email ?? null)),
+            'customer_contact_person' => $contactPerson,
+            'customer_phone' => $phone,
+            'customer_email' => $email,
             'customer_billing_address' => $billingAddress,
             'customer_shipping_address' => $shippingAddress,
         ];

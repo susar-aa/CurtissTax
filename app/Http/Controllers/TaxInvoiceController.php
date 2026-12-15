@@ -2,15 +2,21 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\Business;
 use App\Models\Customer;
 use App\Models\Product;
+use App\Models\ProductCategory;
 use App\Models\TaxInvoice;
+use App\Models\TaxInvoiceSequence;
 use App\Models\VatRule;
+use App\Services\TaxInvoiceNumberingService;
 use App\Services\TaxInvoicePdfService;
 use App\Services\TaxInvoiceService;
+use Carbon\Carbon;
 use DomainException;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 use RuntimeException;
 
@@ -277,7 +283,7 @@ class TaxInvoiceController extends Controller
             'terms' => ['nullable', 'string', 'max:3000'],
             'payment_instructions' => ['nullable', 'string', 'max:2000'],
             'show_bank_details' => ['nullable', 'boolean'],
-            'items' => ['required', 'array', 'min:1'],
+            'items' => ['nullable', 'array'],
             'items.*.product_id' => ['nullable', 'integer'],
             'items.*.item_type' => ['nullable', 'in:product,service'],
             'items.*.item_code' => ['nullable', 'string', 'max:60'],
@@ -322,6 +328,7 @@ class TaxInvoiceController extends Controller
             ->orderBy('name')
             ->get();
 
+        $today = now()->toDateString();
         $vatRules = VatRule::where('is_active', true)
             ->whereIn('category', [
                 VatRule::CATEGORY_STANDARD,
@@ -329,10 +336,35 @@ class TaxInvoiceController extends Controller
                 VatRule::CATEGORY_EXEMPT,
                 VatRule::CATEGORY_OUT_OF_SCOPE,
             ])
-            ->select(['id', 'code', 'name', 'category', 'supply_type', 'rate', 'effective_from', 'effective_to'])
+            ->where(function ($d) use ($today) {
+                $d->whereNull('effective_to')
+                    ->orWhere('effective_to', '>=', $today);
+            })
+            ->select(['id', 'code', 'name', 'category', 'supply_type', 'rate', 'description', 'qualifying_conditions', 'effective_from', 'effective_to'])
             ->orderBy('category')
             ->orderByDesc('effective_from')
             ->get();
+
+        $categories = ProductCategory::where('business_id', $business->id)
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'name']);
+
+        $branchCode = $invoice?->branch_code ?: 'MAIN';
+        $seq = TaxInvoiceSequence::where('business_id', $business->id)
+            ->where('branch_code', $branchCode)
+            ->first();
+        $nextSerial = ($seq?->last_serial_number ?? 0) + 1;
+        $tz = $business->settings?->timezone ?: config('app.timezone', 'Asia/Colombo');
+        $previewInvoiceNumber = $invoice?->invoice_number
+            ?: app(TaxInvoiceNumberingService::class)->formatSerialNumber(Carbon::now($tz), $branchCode, $nextSerial, 1);
+
+        $nextProdNum = Product::where('business_id', $business->id)->count() + 1;
+        do {
+            $suggestedProductCode = 'PRD-' . str_pad((string) $nextProdNum, 4, '0', STR_PAD_LEFT);
+            $codeExists = Product::where('business_id', $business->id)->where('code', $suggestedProductCode)->exists();
+            $nextProdNum++;
+        } while ($codeExists);
 
         return [
             'business' => $business->loadMissing('settings'),
@@ -340,6 +372,124 @@ class TaxInvoiceController extends Controller
             'customers' => $customers,
             'products' => $products,
             'vatRules' => $vatRules,
+            'categories' => $categories,
+            'previewInvoiceNumber' => $previewInvoiceNumber,
+            'suggestedProductCode' => $suggestedProductCode,
         ];
+    }
+
+    public function quickStoreProduct(Request $request)
+    {
+        $business = app('current_business');
+        if (!auth()->user()->hasPermission('invoices.manage', $business->id)) {
+            abort(403, __('app.unauthorized_permission'));
+        }
+
+        if (!$request->filled('code')) {
+            $nextNum = Product::where('business_id', $business->id)->count() + 1;
+            do {
+                $candidate = 'PRD-' . str_pad((string) $nextNum, 4, '0', STR_PAD_LEFT);
+                $exists = Product::where('business_id', $business->id)->where('code', $candidate)->exists();
+                $nextNum++;
+            } while ($exists);
+            $request->merge(['code' => $candidate]);
+        }
+
+        $validated = $request->validate([
+            'item_type' => ['required', 'in:product,service'],
+            'code' => [
+                'required',
+                'string',
+                'max:60',
+                'regex:/^[A-Za-z0-9\-_]+$/',
+                Rule::unique('products', 'code')->where(fn ($q) => $q->where('business_id', $business->id)),
+            ],
+            'category_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('product_categories', 'id')->where(fn ($q) => $q->where('business_id', $business->id)->where('is_active', true)),
+            ],
+            'name' => ['required', 'string', 'max:255'],
+            'unit_of_measure' => ['required', 'string', 'max:40'],
+            'selling_price' => ['required', 'numeric', 'min:0'],
+            'vat_rule_id' => ['required', 'integer', 'exists:vat_rules,id'],
+            'description' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $vatRule = VatRule::where('id', $validated['vat_rule_id'])
+            ->whereIn('category', [
+                VatRule::CATEGORY_STANDARD,
+                VatRule::CATEGORY_ZERO_RATED,
+                VatRule::CATEGORY_EXEMPT,
+                VatRule::CATEGORY_OUT_OF_SCOPE,
+            ])
+            ->firstOrFail();
+
+        $product = Product::create([
+            'business_id' => $business->id,
+            'category_id' => $validated['category_id'] ?? null,
+            'item_type' => $validated['item_type'],
+            'code' => trim($validated['code']),
+            'name' => trim($validated['name']),
+            'description' => $validated['description'] ?? null,
+            'unit_of_measure' => trim($validated['unit_of_measure']),
+            'selling_price' => $validated['selling_price'],
+            'vat_rule_id' => $vatRule->id,
+            'vat_category' => $vatRule->category,
+            'vat_supply_type' => $vatRule->supply_type,
+            'is_active' => true,
+            'created_by_user_id' => auth()->id(),
+            'updated_by_user_id' => auth()->id(),
+        ]);
+
+        AuditLog::log('product_created', $product, null, $product->only([
+            'code', 'item_type', 'name', 'selling_price', 'vat_category', 'vat_supply_type', 'is_active',
+        ]));
+
+        return response()->json([
+            'id' => $product->id,
+            'item_type' => $product->item_type,
+            'item_code' => $product->code,
+            'name' => $product->name,
+            'description' => $product->description ?: $product->name,
+            'unit_of_measure' => $product->unit_of_measure,
+            'unit_price' => (string) $product->selling_price,
+            'vat_category' => $product->vat_category,
+            'vat_supply_type' => $product->vat_supply_type,
+        ], 201);
+    }
+
+    public function quickStoreCategory(Request $request)
+    {
+        $business = app('current_business');
+        if (!auth()->user()->hasPermission('invoices.manage', $business->id)) {
+            abort(403, __('app.unauthorized_permission'));
+        }
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+        ]);
+
+        $name = trim($validated['name']);
+        $existing = ProductCategory::where('business_id', $business->id)
+            ->whereRaw('LOWER(name) = ?', [mb_strtolower($name)])
+            ->first();
+
+        if ($existing) {
+            if (!$existing->is_active) {
+                $existing->update(['is_active' => true]);
+            }
+            return response()->json(['id' => $existing->id, 'name' => $existing->name], 200);
+        }
+
+        $category = ProductCategory::create([
+            'business_id' => $business->id,
+            'name' => $name,
+            'is_active' => true,
+        ]);
+
+        AuditLog::log('product_category_created', $category, null, $category->only(['name', 'is_active']));
+
+        return response()->json(['id' => $category->id, 'name' => $category->name], 201);
     }
 }
