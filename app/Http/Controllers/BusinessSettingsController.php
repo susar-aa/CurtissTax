@@ -94,7 +94,7 @@ class BusinessSettingsController extends Controller
             // 1. Business Profile
             'name' => ['required', 'string', 'max:255'],
             'legal_name' => ['nullable', 'string', 'max:255'],
-            'registration_number' => ['nullable', 'string', 'max:50', 'regex:/^[A-Za-z0-9\-\/]+$/'],
+            'registration_number' => ['nullable', 'string', 'max:50', 'regex:/^[A-Za-z0-9\-\/\s]+$/'],
             'tin' => ['nullable', 'string', "regex:{$tinRegex}"],
             'is_vat_registered' => ['nullable', 'boolean'],
             'vat_number' => ['nullable', 'required_if:is_vat_registered,1', 'string', "regex:{$vatRegex}"],
@@ -139,6 +139,13 @@ class BusinessSettingsController extends Controller
             'bank_account_name' => ['nullable', 'string', 'max:100'],
             'bank_account_number' => ['nullable', 'string', 'max:50'],
             'bank_swift_code' => ['nullable', 'string', 'max:30'],
+        ], [
+            'registration_number.regex' => 'Business Registration Number (BRN) may contain letters, numbers, spaces, hyphens (-), or slashes (/) — e.g., PV 00123456 or PV00123456.',
+            'tin.regex' => 'TIN must be a 9-digit number — e.g., 100000000.',
+            'vat_number.regex' => 'VAT Registration Number must be 6–30 characters (letters, numbers, or hyphens) — e.g., 100000000-7000.',
+            'vat_number.required_if' => 'VAT Registration Number is required when VAT Registered is enabled (e.g., 100000000-7000).',
+            'invoice_prefix.regex' => 'Invoice Prefix may contain letters, numbers, hyphens (-), underscores (_), or slashes (/) — e.g., INV-.',
+            'tax_branch_code.regex' => 'Tax Branch Code (QQQQ) must be 1–15 letters or numbers with no spaces — e.g., MAIN or COL01.',
         ]);
 
         // Protect existing invoice sequence from decreasing

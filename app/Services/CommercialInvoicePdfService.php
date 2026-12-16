@@ -51,11 +51,20 @@ class CommercialInvoicePdfService
             ];
         }
 
+        if (is_file($fontDir . DIRECTORY_SEPARATOR . 'sf_pro_display_regular.ttf')) {
+            $customFontData['sfprodisplay'] = [
+                'R' => 'sf_pro_display_regular.ttf',
+                'B' => is_file($fontDir . DIRECTORY_SEPARATOR . 'sf_pro_display_bold.ttf')
+                    ? 'sf_pro_display_bold.ttf'
+                    : 'sf_pro_display_regular.ttf',
+            ];
+        }
+
         $locale = in_array($invoice->invoice_locale, ['en', 'si', 'ta'], true) ? $invoice->invoice_locale : 'en';
         $defaultFont = match ($locale) {
             'si' => isset($customFontData['abhayalibre']) ? 'abhayalibre' : 'freeserif',
             'ta' => isset($customFontData['hindmadurai']) ? 'hindmadurai' : 'freeserif',
-            default => 'dejavusans',
+            default => isset($customFontData['sfprodisplay']) ? 'sfprodisplay' : 'dejavusans',
         };
 
         $mpdf = new Mpdf([
@@ -87,8 +96,8 @@ class CommercialInvoicePdfService
                 'dateFormat' => $dateFormat,
                 'locale' => $locale,
                 'fontFamily' => $locale === 'si'
-                    ? 'abhayalibre, dejavusans'
-                    : ($locale === 'ta' ? 'hindmadurai, dejavusans' : 'dejavusans'),
+                    ? 'abhayalibre, sfprodisplay, dejavusans'
+                    : ($locale === 'ta' ? 'hindmadurai, sfprodisplay, dejavusans' : 'sfprodisplay, dejavusans'),
             ])->render();
         } finally {
             app()->setLocale($previousLocale);

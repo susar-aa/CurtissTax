@@ -1,4 +1,4 @@
-<div class="a %"></div>@extends('layouts.app')
+@extends('layouts.app')
 
 @section('title', $invoice ? __('app.tax_invoice_edit') : __('app.tax_invoice_create'))
 
@@ -106,7 +106,7 @@
             'out_of_scope' => 'Outside the scope of the Sri Lankan VAT Act.',
             default => '',
         });
-        return ['value' => $r->supply_type, 'label' => $b . ' — ' . $r->name, 'badge' => $b, 'desc' => $d];
+        return ['value' => $r->supply_type, 'category' => $r->category, 'label' => $b . ' — ' . $r->name, 'badge' => $b, 'desc' => $d];
     })->values()->all();
 
     $defaultInvoiceDate = old('invoice_date', $invoice?->invoice_date?->toDateString() ?? now()->toDateString());
@@ -129,9 +129,15 @@
         showManualCustomerFields: {{ ($invoice && !$invoice->customer_id) || old('customer_name') && !old('customer_id') ? 'true' : 'false' }},
         products: @js($productMap),
         productList: @js($productList),
-        standardRate: {{ $stdRateNum }},
+        standardRules: @js($standardVatRules ?? []),
+        defaultStandardRate: {{ $stdRateNum }},
+        supplyRuleOptions: @js($supplyRuleOptions),
+        defaultStdRuleId: @js((string) ($stdRule?->id ?? ($sortedVatRules->first()?->id ?? ''))),
+        nextSuggestedCode: @js($suggestedProductCode ?? 'PRD-0001'),
+        submitting: false,
         catalogSearch: '',
         catalogOpen: false,
+        catalogHighlight: 0,
 
         // Quick Add New Product + Cart Modal
         newProductModalOpen: false,
@@ -148,9 +154,8 @@
             category_id: '',
             name: '',
             unit_of_measure: 'pcs',
-            selling_price: '0.00',
+            selling_price: '',
             vat_rule_id: @js((string) ($stdRule?->id ?? ($sortedVatRules->first()?->id ?? ''))),
-            description: '',
             cart_qty: '1',
             cart_discount: ''
         },
@@ -231,14 +236,21 @@
 
         openNewProductModal() {
             this.newProdError = '';
+            this.newProd.item_type = 'product';
+            this.newProd.code = this.nextSuggestedCode || '';
+            this.newProd.category_id = '';
+            this.catSearch = '';
             this.newProd.name = this.catalogSearch.trim();
-            this.newProd.description = '';
+            this.newProd.unit_of_measure = 'pcs';
+            this.newProd.selling_price = '';
+            this.newProd.vat_rule_id = this.defaultStdRuleId;
             this.newProd.cart_qty = '1';
             this.newProd.cart_discount = '';
             this.catDropdownOpen = false;
             this.catHighlight = 0;
             this.catalogOpen = false;
             this.newProductModalOpen = true;
+            this.$nextTick(() => this.$refs.newProdNameInput?.focus());
         },
 
         async saveNewProductAndAddToCart() {
@@ -291,11 +303,15 @@
                     vat_supply_type: data.vat_supply_type || '',
                     eligibility_confirmed: false,
                     is_integral_to_taxable_supply: false,
-                    integral_disclosure_reason: ''
+                    integral_disclosure_reason: '',
+                    showVatDetails: false
                 });
+                if (data.next_suggested_code) {
+                    this.nextSuggestedCode = data.next_suggested_code;
+                }
                 this.catalogSearch = '';
                 this.newProductModalOpen = false;
-                this.newProd.code = '';
+                this.newProd.code = this.nextSuggestedCode || '';
             } catch (e) {
                 this.newProdError = 'Network error while saving product.';
             } finally {
@@ -425,6 +441,25 @@
             ).slice(0, 12);
         },
 
+        moveCatalogHighlight(delta) {
+            const total = this.filteredProducts().length + (this.catalogSearch.trim() !== '' ? 1 : 0);
+            if (total === 0) return;
+            this.catalogOpen = true;
+            this.catalogHighlight = (this.catalogHighlight + delta + total) % total;
+        },
+
+        confirmHighlightedProduct() {
+            const list = this.filteredProducts();
+            if (list.length > 0 && this.catalogHighlight < list.length) {
+                this.addProductToCart(list[this.catalogHighlight]);
+                this.catalogHighlight = 0;
+                return;
+            }
+            if (this.catalogSearch.trim() !== '') {
+                this.openNewProductModal();
+            }
+        },
+
         addProductToCart(p) {
             this.items.unshift({
                 product_id: String(p.id),
@@ -447,43 +482,67 @@
             this.catalogOpen = false;
         },
 
-        addCustomLine() {
-            this.items.unshift({
-                product_id: '',
-                item_type: 'product',
-                item_code: '',
-                description: this.catalogSearch.trim(),
-                unit_of_measure: '',
-                quantity: '1',
-                unit_price: '0.00',
-                discount_amount: '0.00',
-                discount_input: '',
-                vat_category: 'standard',
-                vat_supply_type: 'goods_and_services',
-                eligibility_confirmed: false,
-                is_integral_to_taxable_supply: false,
-                integral_disclosure_reason: '',
-                showVatDetails: false
-            });
-            this.catalogSearch = '';
-            this.catalogOpen = false;
-        },
-
         removeLine(index) {
             this.items.splice(index, 1);
         },
 
-        lineDiscountAmount(item) {
+        standardRate() {
+            const d = this.supplyDate || '';
+            if (d && Array.isArray(this.standardRules)) {
+                const match = this.standardRules.find(r =>
+                    (!r.effective_from || d >= r.effective_from) &&
+                    (!r.effective_to || d <= r.effective_to)
+                );
+                if (match) return parseFloat(match.rate) || 0;
+            }
+            return this.defaultStandardRate || 0;
+        },
+
+        supplyRulesForCategory(cat) {
+            return (this.supplyRuleOptions || []).filter(r => r.category === cat);
+        },
+
+        onItemVatCategoryChange(item) {
+            const matches = this.supplyRulesForCategory(item.vat_category);
+            item.vat_supply_type = matches.length > 0 ? matches[0].value : '';
+            if (item.vat_category === 'standard') {
+                item.eligibility_confirmed = false;
+                item.is_integral_to_taxable_supply = false;
+                item.integral_disclosure_reason = '';
+            }
+        },
+
+        rawLineDiscount(item) {
             const raw = String(item.discount_input ?? item.discount_amount ?? '0').trim();
             if (raw.endsWith('%')) {
                 const pct = parseFloat(raw.slice(0, -1).trim());
                 if (!isFinite(pct) || pct <= 0) return 0;
+                const clampedPct = Math.min(100, pct);
                 const q = parseFloat(item.quantity) || 0;
                 const p = parseFloat(item.unit_price) || 0;
-                return Math.round((q * p * (pct / 100)) * 100) / 100;
+                return Math.round((q * p * (clampedPct / 100)) * 100) / 100;
             }
             const amt = parseFloat(raw);
             return isFinite(amt) && amt > 0 ? amt : 0;
+        },
+
+        lineDiscountAmount(item) {
+            const q = parseFloat(item.quantity) || 0;
+            const p = parseFloat(item.unit_price) || 0;
+            const maxLine = Math.max(0, Math.round((q * p) * 100) / 100);
+            return Math.min(maxLine, this.rawLineDiscount(item));
+        },
+
+        isDiscountCapped(item) {
+            const raw = String(item.discount_input ?? '').trim();
+            if (raw.endsWith('%')) {
+                const pct = parseFloat(raw.slice(0, -1).trim());
+                return isFinite(pct) && pct > 100;
+            }
+            const q = parseFloat(item.quantity) || 0;
+            const p = parseFloat(item.unit_price) || 0;
+            const maxLine = Math.max(0, Math.round((q * p) * 100) / 100);
+            return this.rawLineDiscount(item) > maxLine;
         },
 
         isPercentDiscount(item) {
@@ -500,10 +559,23 @@
         lineVat(item) {
             if (item.vat_category !== 'standard') return 0;
             const base = this.lineBase(item);
+            const rate = this.standardRate();
             if (this.pricingMode === 'inclusive') {
-                return base - (base / (1 + (this.standardRate / 100)));
+                return base - (base / (1 + (rate / 100)));
             }
-            return base * (this.standardRate / 100);
+            return base * (rate / 100);
+        },
+
+        handleFormSubmit(e) {
+            if (!this.customerName.trim() || !this.invoiceDate || !this.supplyDate) {
+                e.preventDefault();
+                this.modalError = !this.customerName.trim()
+                    ? 'Please select a customer or enter the customer name.'
+                    : 'Invoice Date and Supply Date are required.';
+                this.infoModalOpen = true;
+                return;
+            }
+            this.submitting = true;
         },
 
         lineNet(item) {
@@ -548,12 +620,32 @@
         </div>
     @endif
 
+    @if (($businessVatStatusToday ?? 'registered') !== 'registered')
+        <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <span>
+                @if(($businessVatStatusToday ?? '') === 'unknown')
+                    Your business VAT registration status for today is <strong>unknown</strong>. You can save a draft, but issuing a statutory Tax Invoice requires a verified VAT registration record.
+                @else
+                    Your business is currently <strong>not VAT-registered</strong>. You can save a draft, but statutory Tax Invoices can only be issued by VAT-registered businesses.
+                @endif
+            </span>
+            @if(auth()->user()->hasPermission('business.view', $business->id))
+                <a href="{{ route('app.settings.index') }}"
+                   class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold transition">
+                    <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+                    <span>Go to Business Settings →</span>
+                </a>
+            @endif
+        </div>
+    @endif
+
     <form method="POST"
           action="{{ $invoice ? route('app.tax-invoices.update', $invoice) : route('app.tax-invoices.store') }}"
+          @submit="handleFormSubmit($event)"
           @keydown.enter="if ($event.target.tagName === 'INPUT') $event.preventDefault()"
-          @keydown.ctrl.enter.window.prevent="if (!infoModalOpen && !newProductModalOpen) $refs.saveDraftBtn?.click()"
-          @keydown.meta.enter.window.prevent="if (!infoModalOpen && !newProductModalOpen) $refs.saveDraftBtn?.click()"
-          class="flex flex-col gap-2.5 pb-48 lg:pb-40">
+          @keydown.ctrl.enter.window.prevent="if (!infoModalOpen && !newProductModalOpen && !submitting) $refs.saveDraftBtn?.click()"
+          @keydown.meta.enter.window.prevent="if (!infoModalOpen && !newProductModalOpen && !submitting) $refs.saveDraftBtn?.click()"
+          class="flex flex-col gap-2.5 lg:pb-40">
         @csrf
         @if($invoice)
             @method('PUT')
@@ -580,9 +672,20 @@
                     {{ __('app.cancel') }}
                 </a>
                 <button type="submit"
+                        name="submit_action"
+                        value="draft"
                         x-ref="saveDraftBtn"
-                        class="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-white text-white dark:text-neutral-900 text-xs font-semibold transition">
+                        :disabled="submitting"
+                        title="Ctrl + Enter"
+                        class="px-4 py-1.5 rounded-lg border border-slate-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-700 text-slate-900 dark:text-white text-xs font-semibold transition disabled:opacity-60">
                     {{ $invoice ? __('app.tax_invoice_save_draft') : __('app.tax_invoice_create_draft') }}
+                </button>
+                <button type="submit"
+                        name="submit_action"
+                        value="issue"
+                        :disabled="submitting"
+                        class="px-4 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-white text-white dark:text-neutral-900 text-xs font-semibold transition disabled:opacity-60">
+                    Save &amp; Issue
                 </button>
             </div>
         </div>
@@ -645,8 +748,11 @@
             <i data-lucide="search" class="w-4 h-4 text-neutral-400 ml-2 shrink-0"></i>
             <input type="text"
                    x-model="catalogSearch"
-                   @focus="if (productList.length > 0 || catalogSearch.trim().length > 0) catalogOpen = true"
-                   @input="catalogOpen = (productList.length > 0 || catalogSearch.trim().length > 0)"
+                   @focus="if (productList.length > 0 || catalogSearch.trim().length > 0) { catalogOpen = true; catalogHighlight = 0; }"
+                   @input="catalogOpen = (productList.length > 0 || catalogSearch.trim().length > 0); catalogHighlight = 0;"
+                   @keydown.arrow-down.prevent="moveCatalogHighlight(1)"
+                   @keydown.arrow-up.prevent="moveCatalogHighlight(-1)"
+                   @keydown.enter.prevent="confirmHighlightedProduct()"
                    placeholder="Search catalog by item code or product name to add to cart..."
                    class="flex-1 px-2 py-1.5 text-xs bg-transparent border-0 text-neutral-900 dark:text-white focus:outline-none focus:ring-0">
             <button type="button" @click="openNewProductModal()"
@@ -658,10 +764,11 @@
             <div x-show="catalogOpen && (filteredProducts().length > 0 || catalogSearch.trim().length > 0)"
                  style="display: none;"
                  class="absolute left-0 right-0 top-full mt-1.5 z-40 max-h-72 overflow-y-auto rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 shadow-2xl divide-y divide-neutral-100 dark:divide-neutral-800">
-                <template x-for="prod in filteredProducts()" :key="prod.id">
+                <template x-for="(prod, pIdx) in filteredProducts()" :key="prod.id">
                     <button type="button"
                             @click="addProductToCart(prod)"
-                            class="w-full text-left px-4 py-2.5 hover:bg-neutral-50 dark:hover:bg-neutral-800/80 transition flex items-center justify-between gap-4">
+                            :class="catalogHighlight === pIdx ? 'bg-slate-100 dark:bg-neutral-800' : 'hover:bg-neutral-50 dark:hover:bg-neutral-800/80'"
+                            class="w-full text-left px-4 py-2.5 transition flex items-center justify-between gap-4">
                         <div class="min-w-0">
                             <div class="text-xs font-semibold text-neutral-900 dark:text-white truncate">
                                 <span class="font-mono text-neutral-500 mr-2" x-text="prod.item_code"></span>
@@ -718,7 +825,9 @@
                                     <input type="hidden" :name="`items[${index}][item_type]`" x-model="item.item_type">
                                     <input type="hidden" :name="`items[${index}][item_code]`" x-model="item.item_code">
                                     <input type="hidden" :name="`items[${index}][unit_of_measure]`" x-model="item.unit_of_measure">
-                                    <input type="hidden" :name="`items[${index}][vat_supply_type]`" x-model="item.vat_supply_type">
+                                    <template x-if="item.vat_category === 'standard'">
+                                        <input type="hidden" :name="`items[${index}][vat_supply_type]`" x-model="item.vat_supply_type">
+                                    </template>
                                 </td>
                                 <td class="px-3 py-2">
                                     <input type="text" :name="`items[${index}][description]`" x-model="item.description" required
@@ -726,7 +835,14 @@
                                     <!-- Special compliance fields only when Zero-Rated / Exempt / Out of Scope -->
                                     <div x-show="item.vat_category === 'zero_rated' || item.vat_category === 'exempt' || item.vat_category === 'out_of_scope'"
                                          style="display: none;"
-                                         class="mt-1.5 flex flex-wrap items-center gap-3 text-[11px]">
+                                         class="mt-1.5 flex flex-wrap items-center gap-2.5 text-[11px]">
+                                        <select :name="item.vat_category !== 'standard' ? `items[${index}][vat_supply_type]` : ''"
+                                                x-model="item.vat_supply_type"
+                                                class="px-2 py-1 text-[11px] rounded border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 text-neutral-900 dark:text-white max-w-xs">
+                                            <template x-for="opt in supplyRulesForCategory(item.vat_category)" :key="opt.value">
+                                                <option :value="opt.value" x-text="opt.label"></option>
+                                            </template>
+                                        </select>
                                         <label class="inline-flex items-center gap-1.5 text-neutral-700 dark:text-neutral-300">
                                             <input type="hidden" :name="`items[${index}][eligibility_confirmed]`" value="0">
                                             <input type="checkbox" :name="`items[${index}][eligibility_confirmed]`" value="1" x-model="item.eligibility_confirmed" class="rounded border-neutral-300 dark:border-neutral-700">
@@ -749,6 +865,7 @@
                                 <td class="px-3 py-2">
                                     <input type="number" step="0.0001" min="0.0001" :name="`items[${index}][quantity]`" x-model="item.quantity" required
                                            class="w-full px-2 py-1.5 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 font-mono">
+                                    <div x-show="item.unit_of_measure" class="text-[10px] text-neutral-400 mt-0.5 font-mono" x-text="item.unit_of_measure"></div>
                                 </td>
                                 <td class="px-3 py-2">
                                     <input type="number" step="0.01" min="0" :name="`items[${index}][unit_price]`" x-model="item.unit_price" required
@@ -762,9 +879,12 @@
                                     <div class="text-[10px] text-neutral-400 font-mono mt-0.5"
                                          x-show="isPercentDiscount(item) && lineDiscountAmount(item) > 0"
                                          x-text="'- LKR ' + lineDiscountAmount(item).toFixed(2)"></div>
+                                    <div class="text-[10px] text-amber-600 dark:text-amber-400 mt-0.5"
+                                         x-show="isDiscountCapped(item)">Capped at line max</div>
                                 </td>
                                 <td class="px-3 py-2">
                                     <select :name="`items[${index}][vat_category]`" x-model="item.vat_category"
+                                            @change="onItemVatCategoryChange(item)"
                                             class="w-full px-2 py-1.5 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 text-neutral-900 dark:text-white">
                                         @foreach($vatTreatments as $vt)
                                             <option value="{{ $vt['value'] }}">{{ $vt['label'] }}</option>
@@ -788,9 +908,9 @@
             </div>
         </div>
 
-        <!-- Bottom Notes & Totals Panel (Fixed to bottom of viewport) -->
-        <div class="fixed bottom-0 right-0 left-0 z-20 transition-all duration-200 bg-slate-50/95 dark:bg-neutral-950/95 backdrop-blur-sm border-t border-neutral-200 dark:border-neutral-800 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]"
-             :class="sidebarCollapsed ? 'md:left-20' : 'md:left-64'">
+        <!-- Bottom Notes & Totals Panel (Fixed to bottom of viewport on desktop) -->
+        <div class="lg:fixed lg:bottom-0 lg:right-0 lg:left-0 lg:z-20 transition-all duration-200 bg-slate-50/95 dark:bg-neutral-950/95 backdrop-blur-sm border-t border-neutral-200 dark:border-neutral-800 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]"
+             :class="sidebarCollapsed ? 'lg:left-20' : 'lg:left-64'">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 grid grid-cols-1 lg:grid-cols-12 gap-3">
             <div class="lg:col-span-7 bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-3 space-y-2">
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -1044,7 +1164,7 @@
                                 </div>
                                 <div class="sm:col-span-2">
                                     <label class="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1">{{ __('app.name') }} *</label>
-                                    <input type="text" name="customer_name" x-model="customerName" required
+                                    <input type="text" name="customer_name" x-model="customerName"
                                            class="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 text-neutral-900 dark:text-white">
                                 </div>
                                 <div>
@@ -1088,11 +1208,19 @@
                                     <input type="text" name="customer_billing_address" x-model="customerBillingAddress"
                                            class="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 text-neutral-900 dark:text-white">
                                 </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1">{{ __('app.contact_person') }}</label>
+                                    <input type="text" name="customer_contact_person" x-model="customerContactPerson"
+                                           class="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 text-neutral-900 dark:text-white">
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1">{{ __('app.shipping_address') }}</label>
+                                    <input type="text" name="customer_shipping_address" x-model="customerShippingAddress"
+                                           class="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 text-neutral-900 dark:text-white">
+                                </div>
                             </div>
                         </div>
                         <input type="hidden" name="customer_code" x-model="customerCode">
-                        <input type="hidden" name="customer_contact_person" x-model="customerContactPerson">
-                        <input type="hidden" name="customer_shipping_address" x-model="customerShippingAddress">
                     </div>
                 </div>
 
@@ -1190,7 +1318,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label class="block font-medium text-neutral-700 dark:text-neutral-300 mb-1">{{ __('app.selling_price') }} (LKR) *</label>
-                            <input type="number" step="0.01" min="0" x-model="newProd.selling_price"
+                            <input type="number" step="0.01" min="0" placeholder="0.00" x-model="newProd.selling_price"
                                    class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-950 text-neutral-900 dark:text-white font-mono">
                         </div>
                         <div>

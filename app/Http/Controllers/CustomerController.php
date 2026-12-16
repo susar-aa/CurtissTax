@@ -260,6 +260,11 @@ class CustomerController extends Controller
             'shipping_district' => ['nullable', 'string', 'max:100'],
             'shipping_country' => ['nullable', 'string', 'max:10'],
             'notes' => ['nullable', 'string', 'max:1000'],
+        ], [
+            'customer_code.regex' => 'Customer Code may contain letters, numbers, hyphens (-), or underscores (_) — e.g., CUST-0001.',
+            'tin.regex' => 'Customer TIN must be a 9-digit number — e.g., 100000000.',
+            'vat_number.regex' => 'Customer VAT Registration Number must be 6–30 characters (letters, numbers, or hyphens) — e.g., 100000000-7000.',
+            'vat_number.required_if' => 'Customer VAT Registration Number is required when VAT Registered is enabled (e.g., 100000000-7000).',
         ]);
 
         if (!$request->boolean('has_shipping_address')) {

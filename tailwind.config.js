@@ -23,7 +23,7 @@ module.exports = {
         }
       },
       fontFamily: {
-        sans: ['Inter', 'Noto Sans Sinhala', 'Noto Sans Tamil', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        sans: ['SF Pro Display', 'Inter', 'Noto Sans Sinhala', 'Noto Sans Tamil', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       }
     },
   },

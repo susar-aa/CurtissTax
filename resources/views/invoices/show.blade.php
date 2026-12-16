@@ -60,16 +60,38 @@
     @endif
 
     @if($errors->any())
-        <div class="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-xs text-red-700 dark:text-red-300 space-y-1">
-            @foreach($errors->all() as $error)
-                <div>{{ $error }}</div>
-            @endforeach
+        @php
+            $needsBusinessSettings = collect($errors->all())->contains(fn ($e) =>
+                str_contains($e, 'Business') || str_contains($e, 'VAT registration') || str_contains($e, 'TIN')
+            );
+            $canOpenBusinessSettings = auth()->user()->hasPermission('business.view', $business->id);
+        @endphp
+        <div class="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-xs text-red-700 dark:text-red-300 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="space-y-1">
+                @foreach($errors->all() as $error)
+                    <div>{{ $error }}</div>
+                @endforeach
+            </div>
+            @if($needsBusinessSettings && $canOpenBusinessSettings)
+                <a href="{{ route('app.settings.index') }}"
+                   class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-700 hover:bg-red-800 text-white text-xs font-semibold transition">
+                    <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+                    <span>Go to Business Settings →</span>
+                </a>
+            @endif
         </div>
     @endif
 
     @if($invoice->isDraft() && $vatStatusOnSupply !== 'registered')
-        <div class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 text-xs text-amber-800 dark:text-amber-300">
-            {{ __('app.tax_invoice_vat_status_warning', ['date' => $invoice->supply_date->format('m/d/Y'), 'status' => $vatStatusOnSupply]) }}
+        <div class="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 text-xs text-amber-800 dark:text-amber-300 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <span>{{ __('app.tax_invoice_vat_status_warning', ['date' => $invoice->supply_date->format('m/d/Y'), 'status' => $vatStatusOnSupply]) }}</span>
+            @if(auth()->user()->hasPermission('business.view', $business->id))
+                <a href="{{ route('app.settings.index') }}"
+                   class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold transition">
+                    <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+                    <span>Go to Business Settings →</span>
+                </a>
+            @endif
         </div>
     @endif
 

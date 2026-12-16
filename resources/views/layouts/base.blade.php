@@ -18,23 +18,32 @@
     </script>
 
     <!-- Primary Meta Tags -->
-    <title>@yield('title', config('app.name', 'CurtissTax') . ' – ' . __('app.tagline'))</title>
-    <meta name="title" content="@yield('title', config('app.name', 'CurtissTax') . ' – ' . __('app.tagline'))">
-    <meta name="description" content="@yield('meta_description', 'CurtissTax is Sri Lanka\'s premier trilingual cloud tax invoicing and business document management platform for VAT and non-VAT businesses.')">
-    <meta name="keywords" content="Sri Lanka tax invoice, VAT invoice Sri Lanka, e-invoicing Sri Lanka, CurtissTax, LKR invoicing">
+    @php
+        $canonicalUrl = url()->current();
+        $appUrl = config('app.url');
+        if ($appUrl && !str_contains($appUrl, 'localhost') && !str_contains($appUrl, '127.0.0.1')) {
+            $canonicalUrl = rtrim($appUrl, '/') . request()->getPathInfo();
+        }
+    @endphp
+    <title>@yield('title', __('app.lp_seo_title'))</title>
+    <meta name="title" content="@yield('title', __('app.lp_seo_title'))">
+    <meta name="description" content="@yield('meta_description', __('app.lp_seo_desc'))">
+    <meta name="keywords" content="Sri Lanka tax invoice, VAT invoice Sri Lanka, commercial invoice Sri Lanka, CurtissTax, LKR invoicing">
     <meta name="author" content="CurtissTax">
+    <link rel="canonical" href="{{ $canonicalUrl }}">
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
-    <meta property="og:url" content="{{ url()->current() }}">
-    <meta property="og:title" content="@yield('title', config('app.name', 'CurtissTax') . ' – ' . __('app.tagline'))">
-    <meta property="og:description" content="@yield('meta_description', 'Trilingual cloud tax invoicing platform for Sri Lankan VAT and non-VAT businesses. 7-day free trial.')">
+    <meta property="og:url" content="{{ $canonicalUrl }}">
+    <meta property="og:title" content="@yield('title', __('app.lp_seo_title'))">
+    <meta property="og:description" content="@yield('meta_description', __('app.lp_seo_desc'))">
     <meta property="og:site_name" content="CurtissTax">
+    <meta property="og:locale" content="{{ app()->getLocale() === 'si' ? 'si_LK' : (app()->getLocale() === 'ta' ? 'ta_LK' : 'en_LK') }}">
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="@yield('title', config('app.name', 'CurtissTax'))">
-    <meta name="twitter:description" content="@yield('meta_description', 'Trilingual cloud tax invoicing platform for Sri Lankan businesses.')">
+    <meta name="twitter:title" content="@yield('title', __('app.lp_seo_title'))">
+    <meta name="twitter:description" content="@yield('meta_description', __('app.lp_seo_desc'))">
 
     <!-- Google Fonts: Inter & Sinhala/Tamil Unicode support -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -43,6 +52,7 @@
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @stack('styles')
+    @stack('head')
 </head>
 <body class="bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100 min-h-screen font-sans selection:bg-neutral-800 selection:text-white antialiased flex flex-col">
     @yield('body')

@@ -141,13 +141,15 @@
                     <label class="block text-xs font-medium text-neutral-300 mb-1.5">{{ __('app.registration_number') }}</label>
                     <input type="text" name="registration_number" value="{{ old('registration_number', $business->registration_number) }}" @disabled(!$canManage)
                            class="w-full px-3 py-2 rounded-lg bg-neutral-950 border border-neutral-800 text-white text-xs font-mono focus:ring-2 focus:ring-neutral-700 focus:outline-none disabled:opacity-60"
-                           placeholder="PV00000000">
+                           placeholder="PV 00123456">
+                    <p class="text-[11px] text-neutral-500 mt-1">Letters, numbers, spaces, <code class="text-neutral-400">-</code>, <code class="text-neutral-400">/</code> (e.g. <span class="font-mono text-neutral-400">PV 00123456</span> or <span class="font-mono text-neutral-400">W/C 1234</span>)</p>
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-neutral-300 mb-1.5">{{ __('app.tin') }}</label>
                     <input type="text" name="tin" value="{{ old('tin', $business->tin) }}" @disabled(!$canManage)
                            class="w-full px-3 py-2 rounded-lg bg-neutral-950 border border-neutral-800 text-white text-xs font-mono focus:ring-2 focus:ring-neutral-700 focus:outline-none disabled:opacity-60"
                            placeholder="100000000">
+                    <p class="text-[11px] text-neutral-500 mt-1">9 digits (e.g. <span class="font-mono text-neutral-400">100000000</span>)</p>
                 </div>
                 <div x-show="isVat" x-transition>
                     <label class="block text-xs font-medium text-neutral-300 mb-1.5">
@@ -157,6 +159,7 @@
                     <input type="text" name="vat_number" value="{{ old('vat_number', $business->vat_number) }}" @disabled(!$canManage)
                            class="w-full px-3 py-2 rounded-lg bg-neutral-950 border border-neutral-800 text-white text-xs font-mono focus:ring-2 focus:ring-neutral-700 focus:outline-none disabled:opacity-60"
                            placeholder="100000000-7000">
+                    <p class="text-[11px] text-neutral-500 mt-1">6–30 chars, letters/numbers/<code class="text-neutral-400">-</code> (e.g. <span class="font-mono text-neutral-400">100000000-7000</span>)</p>
                 </div>
             </div>
 
@@ -225,7 +228,9 @@
                 <div>
                     <label class="block text-xs font-medium text-neutral-300 mb-1.5">{{ __('app.address') }}</label>
                     <input type="text" name="address_line1" value="{{ old('address_line1', $business->address_line1) }}" @disabled(!$canManage)
+                           placeholder="No. 100, Main Street"
                            class="w-full px-3 py-2 rounded-lg bg-neutral-950 border border-neutral-800 text-white text-xs focus:ring-2 focus:ring-neutral-700 focus:outline-none disabled:opacity-60">
+                    <p class="text-[11px] text-neutral-500 mt-1">Required for issuing statutory Tax Invoices (e.g. <span class="text-neutral-400">No. 100, Main Street</span>)</p>
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-neutral-300 mb-1.5">{{ __('app.address_line2') }}</label>

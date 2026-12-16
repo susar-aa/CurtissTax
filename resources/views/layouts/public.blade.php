@@ -82,71 +82,110 @@
     </main>
 
     <!-- Footer -->
-    <footer class="border-t border-neutral-800 bg-neutral-950/95 text-neutral-400 text-xs">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-            <div class="grid grid-cols-2 md:grid-cols-4 gap-8 mb-12">
-                <!-- Col 1: Brand & Overview -->
-                <div class="col-span-2 md:col-span-1 space-y-3">
+    <footer class="border-t border-neutral-800 bg-neutral-950 text-neutral-400 text-xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-10">
+            <!-- Brand & Contact Summary -->
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 pb-8 border-b border-neutral-900">
+                <div class="space-y-2 max-w-md">
                     <div class="flex items-center space-x-2.5">
                         <div class="w-7 h-7 rounded-lg bg-white flex items-center justify-center text-neutral-950 font-bold text-sm">
                             C
                         </div>
                         <span class="font-bold text-base text-white tracking-tight">Curtiss<span class="text-neutral-400">Tax</span></span>
                     </div>
-                    <p class="text-neutral-500 text-xs leading-relaxed">
-                        {{ __('app.tagline') }}. Built for Sri Lankan business invoicing, tax record organization, and modern bookkeeping.
+                    <p class="text-neutral-400 text-xs leading-relaxed">
+                        {{ __('app.tagline') }}
                     </p>
-                    <div class="pt-1 flex items-center space-x-2 text-[11px] text-neutral-500 font-mono">
-                        <span>LKR Currency</span>
-                        <span>•</span>
-                        <span>LK Domain</span>
-                    </div>
                 </div>
 
-                <!-- Col 2: Product -->
+                <div class="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-neutral-400">
+                    <span class="inline-flex items-center gap-1.5">
+                        <i data-lucide="map-pin" class="w-3.5 h-3.5 text-neutral-500"></i>
+                        <span>Colombo, Sri Lanka</span>
+                    </span>
+                    @if(config('mail.from.address') && !str_contains(config('mail.from.address'), 'example.com'))
+                        <a href="mailto:{{ config('mail.from.address') }}" class="inline-flex items-center gap-1.5 hover:text-white transition font-mono">
+                            <i data-lucide="mail" class="w-3.5 h-3.5 text-neutral-500"></i>
+                            <span>{{ config('mail.from.address') }}</span>
+                        </a>
+                    @endif
+                    <span class="inline-flex items-center gap-1.5 font-mono">
+                        <i data-lucide="globe" class="w-3.5 h-3.5 text-neutral-500"></i>
+                        <span>{{ parse_url(config('app.url'), PHP_URL_HOST) ?: 'taxinvoice.trycurtiss.com' }}</span>
+                    </span>
+                    <div>
+                        @include('components.language-selector')
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4-Column Footer Links -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-8">
+                <!-- Col 1: Product -->
                 <div class="space-y-3">
-                    <h3 class="text-xs font-semibold text-white uppercase tracking-wider">Product</h3>
+                    <h3 class="text-xs font-semibold text-white uppercase tracking-wider">{{ __('app.lp_footer_col_product') }}</h3>
                     <ul class="space-y-2">
                         <li><a href="{{ route('features') }}" class="hover:text-white transition">{{ __('app.nav_features') }}</a></li>
                         <li><a href="{{ route('pricing') }}" class="hover:text-white transition">{{ __('app.nav_pricing') }}</a></li>
-                        <li><a href="{{ route('register') }}" class="hover:text-white transition">{{ __('app.free_trial') }}</a></li>
-                        <li><a href="{{ route('home') }}#sample-invoice" class="hover:text-white transition">Sample Tax Invoice</a></li>
+                        <li><a href="{{ route('home') }}#sample-invoice" class="hover:text-white transition">{{ __('app.lp_footer_tax_invoices') }}</a></li>
+                        <li><a href="{{ route('home') }}#business-types" class="hover:text-white transition">{{ __('app.lp_footer_comm_invoices') }}</a></li>
                     </ul>
                 </div>
 
-                <!-- Col 3: Resources & Guides -->
+                <!-- Col 2: Resources -->
                 <div class="space-y-3">
-                    <h3 class="text-xs font-semibold text-white uppercase tracking-wider">Resources</h3>
+                    <h3 class="text-xs font-semibold text-white uppercase tracking-wider">{{ __('app.lp_footer_col_resources') }}</h3>
                     <ul class="space-y-2">
-                        <li><a href="{{ route('features') }}" class="hover:text-white transition">VAT vs Non-VAT Modes</a></li>
-                        <li><a href="{{ route('home') }}#how-it-works" class="hover:text-white transition">How It Works</a></li>
-                        <li><a href="{{ route('home') }}#faq" class="hover:text-white transition">Common Questions</a></li>
+                        <li><a href="{{ route('home') }}#faq" class="hover:text-white transition">{{ __('app.lp_footer_faqs') }}</a></li>
+                        <li><a href="{{ route('home') }}#how-it-works" class="hover:text-white transition">{{ __('app.lp_footer_help_centre') }}</a></li>
+                        <li><a href="{{ route('features') }}" class="hover:text-white transition">{{ __('app.lp_footer_user_guide') }}</a></li>
+                        <li><a href="{{ route('contact') }}" class="hover:text-white transition">{{ __('app.lp_footer_contact_support') }}</a></li>
                     </ul>
                 </div>
 
-                <!-- Col 4: Company & Legal -->
+                <!-- Col 3: Company -->
                 <div class="space-y-3">
-                    <h3 class="text-xs font-semibold text-white uppercase tracking-wider">Company & Legal</h3>
+                    <h3 class="text-xs font-semibold text-white uppercase tracking-wider">{{ __('app.lp_footer_col_company') }}</h3>
                     <ul class="space-y-2">
-                        <li><a href="{{ route('about') }}" class="hover:text-white transition">{{ __('app.nav_about') }}</a></li>
+                        <li><a href="{{ route('about') }}" class="hover:text-white transition">{{ __('app.lp_footer_about_us') }}</a></li>
                         <li><a href="{{ route('contact') }}" class="hover:text-white transition">{{ __('app.nav_contact') }}</a></li>
-                        <li><a href="{{ route('terms') }}" class="hover:text-white transition">Terms of Service</a></li>
-                        <li><a href="{{ route('privacy') }}" class="hover:text-white transition">Privacy Policy</a></li>
+                        <li><a href="{{ route('home') }}" class="hover:text-white transition">{{ __('app.lp_footer_curtiss') }}</a></li>
+                    </ul>
+                </div>
+
+                <!-- Col 4: Legal -->
+                <div class="space-y-3">
+                    <h3 class="text-xs font-semibold text-white uppercase tracking-wider">{{ __('app.lp_footer_col_legal') }}</h3>
+                    <ul class="space-y-2">
+                        <li><a href="{{ route('terms') }}" class="hover:text-white transition">{{ __('app.lp_footer_terms') }}</a></li>
+                        <li><a href="{{ route('privacy') }}" class="hover:text-white transition">{{ __('app.lp_footer_privacy') }}</a></li>
+                        <li><a href="{{ route('home') }}#payment-process" class="hover:text-white transition">{{ __('app.lp_footer_sub_policy') }}</a></li>
                     </ul>
                 </div>
             </div>
 
             <!-- Bottom Bar -->
-            <div class="pt-8 border-t border-neutral-900 flex flex-col sm:flex-row items-center justify-between text-neutral-500 gap-4">
-                <div>
-                    &copy; {{ date('Y') }} CurtissTax. {{ __('app.all_rights_reserved') }}
+            <div class="pt-8 border-t border-neutral-900 flex flex-col lg:flex-row items-start lg:items-center justify-between text-neutral-500 gap-4">
+                <div class="space-y-1">
+                    <div>&copy; {{ date('Y') }} CurtissTax. {{ __('app.all_rights_reserved') }}</div>
+                    <p class="text-[11px] text-neutral-500">{{ __('app.lp_footer_disclaimer') }}</p>
                 </div>
-                <div class="flex items-center space-x-6 text-[11px]">
+                <div class="flex flex-wrap items-center gap-4 text-[11px] shrink-0">
+                    <a href="https://www.trycurtiss.com"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-neutral-900 border border-neutral-800 hover:border-neutral-700 text-neutral-300 hover:text-white transition">
+                        <i data-lucide="layers" class="w-3.5 h-3.5 text-neutral-400"></i>
+                        <span>Designed &amp; Developed with <strong class="font-bold tracking-wide text-white">CURTISS</strong></span>
+                        <span class="text-neutral-600">·</span>
+                        <span class="font-medium text-neutral-200">www.trycurtiss.com</span>
+                        <i data-lucide="arrow-up-right" class="w-3 h-3 text-neutral-400"></i>
+                    </a>
                     <span class="flex items-center space-x-1.5">
                         <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                        <span class="text-neutral-400">Trilingual: English • සිංහල • தமிழ்</span>
+                        <span class="text-neutral-400">English • සිංහල • தமிழ்</span>
                     </span>
-                    <span>Colombo, Sri Lanka</span>
+                    <span class="font-mono">LKR</span>
                 </div>
             </div>
         </div>

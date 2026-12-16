@@ -1,11 +1,27 @@
 {
   "resources/css/app.css": {
-    "file": "assets/app-0f3c3895.css",
+    "file": "assets/app-eda47948.css",
     "isEntry": true,
     "src": "resources/css/app.css"
   },
+  "resources/fonts/sf-pro-display/sf_pro_display_bold.ttf": {
+    "file": "assets/sf_pro_display_bold-ca309189.ttf",
+    "src": "resources/fonts/sf-pro-display/sf_pro_display_bold.ttf"
+  },
+  "resources/fonts/sf-pro-display/sf_pro_display_medium.ttf": {
+    "file": "assets/sf_pro_display_medium-fbecc2a0.ttf",
+    "src": "resources/fonts/sf-pro-display/sf_pro_display_medium.ttf"
+  },
+  "resources/fonts/sf-pro-display/sf_pro_display_regular.ttf": {
+    "file": "assets/sf_pro_display_regular-3d05fcf7.ttf",
+    "src": "resources/fonts/sf-pro-display/sf_pro_display_regular.ttf"
+  },
+  "resources/fonts/sf-pro-display/sf_pro_display_semibold.ttf": {
+    "file": "assets/sf_pro_display_semibold-f5139bc0.ttf",
+    "src": "resources/fonts/sf-pro-display/sf_pro_display_semibold.ttf"
+  },
   "resources/js/app.js": {
-    "file": "assets/app-95fbd438.js",
+    "file": "assets/app-dcd0981a.js",
     "isEntry": true,
     "src": "resources/js/app.js"
   }

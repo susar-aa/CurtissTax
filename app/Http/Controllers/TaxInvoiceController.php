@@ -15,7 +15,9 @@ use App\Services\TaxInvoicePdfService;
 use App\Services\TaxInvoiceService;
 use Carbon\Carbon;
 use DomainException;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 use RuntimeException;
@@ -138,6 +140,19 @@ class TaxInvoiceController extends Controller
             return back()->withInput()->withErrors(['invoice' => $e->getMessage()]);
         }
 
+        if ($request->input('submit_action') === 'issue') {
+            try {
+                $issued = $this->invoiceService->issue($invoice, $business, auth()->user());
+                return redirect()
+                    ->route('app.tax-invoices.show', $issued)
+                    ->with('status', __('app.tax_invoice_issued_success', ['number' => $issued->invoice_number]));
+            } catch (DomainException|InvalidArgumentException|RuntimeException $e) {
+                return redirect()
+                    ->route('app.tax-invoices.edit', $invoice)
+                    ->withErrors(['invoice' => $e->getMessage()]);
+            }
+        }
+
         return redirect()
             ->route('app.tax-invoices.show', $invoice)
             ->with('status', __('app.tax_invoice_draft_created'));
@@ -204,6 +219,19 @@ class TaxInvoiceController extends Controller
             $updated = $this->invoiceService->updateDraft($taxInvoice, $business, $validated, auth()->user());
         } catch (DomainException|InvalidArgumentException|RuntimeException $e) {
             return back()->withInput()->withErrors(['invoice' => $e->getMessage()]);
+        }
+
+        if ($request->input('submit_action') === 'issue') {
+            try {
+                $issued = $this->invoiceService->issue($updated, $business, auth()->user());
+                return redirect()
+                    ->route('app.tax-invoices.show', $issued)
+                    ->with('status', __('app.tax_invoice_issued_success', ['number' => $issued->invoice_number]));
+            } catch (DomainException|InvalidArgumentException|RuntimeException $e) {
+                return redirect()
+                    ->route('app.tax-invoices.edit', $updated)
+                    ->withErrors(['invoice' => $e->getMessage()]);
+            }
         }
 
         return redirect()
@@ -366,12 +394,27 @@ class TaxInvoiceController extends Controller
             $nextProdNum++;
         } while ($codeExists);
 
+        $standardVatRules = VatRule::where('category', VatRule::CATEGORY_STANDARD)
+            ->select(['rate', 'effective_from', 'effective_to'])
+            ->orderByDesc('effective_from')
+            ->get()
+            ->map(fn ($r) => [
+                'rate' => (float) $r->rate,
+                'effective_from' => $r->effective_from?->toDateString(),
+                'effective_to' => $r->effective_to?->toDateString(),
+            ])
+            ->values();
+
+        $businessVatStatusToday = $business->vatRegistrationStatusOn(Carbon::now($tz)->toDateString());
+
         return [
             'business' => $business->loadMissing('settings'),
             'invoice' => $invoice,
             'customers' => $customers,
             'products' => $products,
             'vatRules' => $vatRules,
+            'standardVatRules' => $standardVatRules,
+            'businessVatStatusToday' => $businessVatStatusToday,
             'categories' => $categories,
             'previewInvoiceNumber' => $previewInvoiceNumber,
             'suggestedProductCode' => $suggestedProductCode,
@@ -385,14 +428,9 @@ class TaxInvoiceController extends Controller
             abort(403, __('app.unauthorized_permission'));
         }
 
-        if (!$request->filled('code')) {
-            $nextNum = Product::where('business_id', $business->id)->count() + 1;
-            do {
-                $candidate = 'PRD-' . str_pad((string) $nextNum, 4, '0', STR_PAD_LEFT);
-                $exists = Product::where('business_id', $business->id)->where('code', $candidate)->exists();
-                $nextNum++;
-            } while ($exists);
-            $request->merge(['code' => $candidate]);
+        $autoGenerateCode = !$request->filled('code');
+        if ($autoGenerateCode) {
+            $request->merge(['code' => $this->nextProductCode($business->id)]);
         }
 
         $validated = $request->validate([
@@ -425,22 +463,35 @@ class TaxInvoiceController extends Controller
             ])
             ->firstOrFail();
 
-        $product = Product::create([
-            'business_id' => $business->id,
-            'category_id' => $validated['category_id'] ?? null,
-            'item_type' => $validated['item_type'],
-            'code' => trim($validated['code']),
-            'name' => trim($validated['name']),
-            'description' => $validated['description'] ?? null,
-            'unit_of_measure' => trim($validated['unit_of_measure']),
-            'selling_price' => $validated['selling_price'],
-            'vat_rule_id' => $vatRule->id,
-            'vat_category' => $vatRule->category,
-            'vat_supply_type' => $vatRule->supply_type,
-            'is_active' => true,
-            'created_by_user_id' => auth()->id(),
-            'updated_by_user_id' => auth()->id(),
-        ]);
+        $product = DB::transaction(function () use ($business, $validated, $vatRule, $autoGenerateCode) {
+            $attempts = 0;
+            while (true) {
+                $code = $attempts === 0 ? trim($validated['code']) : $this->nextProductCode($business->id);
+                try {
+                    return Product::create([
+                        'business_id' => $business->id,
+                        'category_id' => $validated['category_id'] ?? null,
+                        'item_type' => $validated['item_type'],
+                        'code' => $code,
+                        'name' => trim($validated['name']),
+                        'description' => $validated['description'] ?? null,
+                        'unit_of_measure' => trim($validated['unit_of_measure']),
+                        'selling_price' => $validated['selling_price'],
+                        'vat_rule_id' => $vatRule->id,
+                        'vat_category' => $vatRule->category,
+                        'vat_supply_type' => $vatRule->supply_type,
+                        'is_active' => true,
+                        'created_by_user_id' => auth()->id(),
+                        'updated_by_user_id' => auth()->id(),
+                    ]);
+                } catch (QueryException $e) {
+                    $attempts++;
+                    if (!$autoGenerateCode || $attempts >= 5 || ($e->errorInfo[1] ?? null) !== 1062) {
+                        throw $e;
+                    }
+                }
+            }
+        });
 
         AuditLog::log('product_created', $product, null, $product->only([
             'code', 'item_type', 'name', 'selling_price', 'vat_category', 'vat_supply_type', 'is_active',
@@ -456,7 +507,20 @@ class TaxInvoiceController extends Controller
             'unit_price' => (string) $product->selling_price,
             'vat_category' => $product->vat_category,
             'vat_supply_type' => $product->vat_supply_type,
+            'next_suggested_code' => $this->nextProductCode($business->id),
         ], 201);
+    }
+
+    private function nextProductCode(int $businessId): string
+    {
+        $nextNum = Product::where('business_id', $businessId)->count() + 1;
+        do {
+            $candidate = 'PRD-' . str_pad((string) $nextNum, 4, '0', STR_PAD_LEFT);
+            $exists = Product::where('business_id', $businessId)->where('code', $candidate)->exists();
+            $nextNum++;
+        } while ($exists);
+
+        return $candidate;
     }
 
     public function quickStoreCategory(Request $request)

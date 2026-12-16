@@ -72,11 +72,29 @@
                     <p class="text-xs text-neutral-400 mt-1">Share your inquiry details below.</p>
                 </div>
 
-                <form action="#" method="POST" class="space-y-4" onsubmit="event.preventDefault(); alert('{{ __('app.contact_msg_sent') }}');">
+                @if(session('status'))
+                    <div class="p-4 rounded-xl bg-emerald-950/60 border border-emerald-800 text-emerald-300 text-xs flex items-center gap-2.5">
+                        <i data-lucide="check-circle" class="w-4 h-4 shrink-0"></i>
+                        <span>{{ session('status') }}</span>
+                    </div>
+                @endif
+
+                @if($errors->any())
+                    <div class="p-4 rounded-xl bg-red-950/60 border border-red-800 text-red-300 text-xs space-y-1">
+                        @foreach($errors->all() as $err)
+                            <div>{{ $err }}</div>
+                        @endforeach
+                    </div>
+                @endif
+
+                <form action="{{ route('contact.submit') }}" method="POST" class="space-y-4">
+                    @csrf
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label class="block text-xs font-medium text-neutral-300 mb-1.5">Your Name</label>
                             <input type="text"
+                                   name="name"
+                                   value="{{ old('name') }}"
                                    required
                                    placeholder="Your full name"
                                    class="w-full px-3.5 py-2.5 rounded-lg bg-neutral-950 border border-neutral-800 text-white text-xs placeholder-neutral-600 focus:outline-none focus:border-neutral-500 transition">
@@ -84,6 +102,8 @@
                         <div>
                             <label class="block text-xs font-medium text-neutral-300 mb-1.5">Business Email</label>
                             <input type="email"
+                                   name="email"
+                                   value="{{ old('email') }}"
                                    required
                                    placeholder="you@company.lk"
                                    class="w-full px-3.5 py-2.5 rounded-lg bg-neutral-950 border border-neutral-800 text-white text-xs placeholder-neutral-600 focus:outline-none focus:border-neutral-500 transition">
@@ -94,12 +114,16 @@
                         <div>
                             <label class="block text-xs font-medium text-neutral-300 mb-1.5">Phone Number</label>
                             <input type="tel"
+                                   name="phone"
+                                   value="{{ old('phone') }}"
                                    placeholder="+94 ..."
                                    class="w-full px-3.5 py-2.5 rounded-lg bg-neutral-950 border border-neutral-800 text-white text-xs placeholder-neutral-600 focus:outline-none focus:border-neutral-500 transition">
                         </div>
                         <div>
                             <label class="block text-xs font-medium text-neutral-300 mb-1.5">{{ __('app.business_name') }}</label>
                             <input type="text"
+                                   name="business_name"
+                                   value="{{ old('business_name') }}"
                                    placeholder="Your Business / Trading Name"
                                    class="w-full px-3.5 py-2.5 rounded-lg bg-neutral-950 border border-neutral-800 text-white text-xs placeholder-neutral-600 focus:outline-none focus:border-neutral-500 transition">
                         </div>
@@ -107,10 +131,11 @@
 
                     <div>
                         <label class="block text-xs font-medium text-neutral-300 mb-1.5">Message / Inquiry</label>
-                        <textarea rows="4"
+                        <textarea name="message"
+                                  rows="4"
                                   required
                                   placeholder="How can we assist your business?"
-                                  class="w-full px-3.5 py-2.5 rounded-lg bg-neutral-950 border border-neutral-800 text-white text-xs placeholder-neutral-600 focus:outline-none focus:border-neutral-500 transition"></textarea>
+                                  class="w-full px-3.5 py-2.5 rounded-lg bg-neutral-950 border border-neutral-800 text-white text-xs placeholder-neutral-600 focus:outline-none focus:border-neutral-500 transition">{{ old('message') }}</textarea>
                     </div>
 
                     <button type="submit"
