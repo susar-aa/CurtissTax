@@ -613,10 +613,24 @@
      @keydown.escape.window="catalogOpen = false">
 
     @if ($errors->any())
-        <div class="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-900 text-xs text-red-700 dark:text-red-300 space-y-1">
-            @foreach ($errors->all() as $error)
-                <div>{{ $error }}</div>
-            @endforeach
+        @php
+            $needsSettingsFromForm = collect($errors->all())->contains(fn ($e) =>
+                str_contains($e, 'VAT registration') || str_contains($e, 'Business') || str_contains($e, 'TIN')
+            );
+        @endphp
+        <div class="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-900 text-xs text-red-700 dark:text-red-300 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="space-y-1">
+                @foreach ($errors->all() as $error)
+                    <div>{{ $error }}</div>
+                @endforeach
+            </div>
+            @if($needsSettingsFromForm && auth()->user()->hasPermission('business.view', $business->id))
+                <a href="{{ route('app.settings.index') }}"
+                   class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-700 hover:bg-red-800 text-white text-xs font-semibold transition">
+                    <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+                    <span>Go to Business Settings →</span>
+                </a>
+            @endif
         </div>
     @endif
 

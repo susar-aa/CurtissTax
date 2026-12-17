@@ -183,6 +183,7 @@
                            value="{{ old('vat_registered_at', $business->vat_registered_at?->format('Y-m-d')) }}"
                            @disabled(!$canManage)
                            class="w-full px-3 py-2 rounded-lg bg-neutral-950 border border-neutral-800 text-white text-xs font-mono focus:ring-2 focus:ring-neutral-700 focus:outline-none disabled:opacity-60">
+                    <p class="text-[11px] text-neutral-500 mt-1">Set your actual IRD VAT registration date (required if you issue tax invoices dated before today).</p>
                 </div>
             </div>
 
@@ -194,6 +195,7 @@
                             <div class="py-1.5 flex items-center justify-between text-neutral-400">
                                 <span>
                                     <strong class="text-neutral-200">{{ $vh->is_vat_registered ? 'VAT Registered' : 'Non-VAT' }}</strong>
+                                    @if($vh->effective_from) • Effective from <span class="font-mono text-neutral-200">{{ $vh->effective_from->format('Y-m-d') }}</span> @endif
                                     @if($vh->tin) • TIN: <span class="font-mono">{{ $vh->tin }}</span> @endif
                                     @if($vh->vat_number) • VAT: <span class="font-mono">{{ $vh->vat_number }}</span> @endif
                                     @if($vh->changed_by_name) • by {{ $vh->changed_by_name }} @endif
