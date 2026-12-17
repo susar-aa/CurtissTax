@@ -16,6 +16,30 @@
 @endphp
 
 <div class="space-y-6">
+    @if(!empty($taxInvoiceMissingFields))
+        <div class="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div class="flex items-start gap-3">
+                <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"></i>
+                <div class="space-y-1 text-xs">
+                    <div class="font-bold text-amber-900 dark:text-amber-200">
+                        Complete your Business Profile before issuing Tax Invoices
+                    </div>
+                    <p class="text-amber-800 dark:text-amber-300">
+                        Missing required details:
+                        <span class="font-semibold">{{ implode(', ', $taxInvoiceMissingFields) }}</span>.
+                    </p>
+                </div>
+            </div>
+            @if($canViewBusiness)
+                <a href="{{ route('app.settings.index') }}"
+                   class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold transition">
+                    <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+                    <span>Complete Business Settings →</span>
+                </a>
+            @endif
+        </div>
+    @endif
+
     <!-- Business Header & Quick Action Shortcuts -->
     <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div class="flex items-center space-x-3.5">

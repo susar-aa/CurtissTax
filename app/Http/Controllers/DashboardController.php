@@ -37,12 +37,34 @@ class DashboardController extends Controller
             ->orderByDesc('is_main')
             ->first();
 
+        $taxInvoiceMissingFields = [];
+        if (trim((string) ($business->legal_name ?: $business->name)) === '') {
+            $taxInvoiceMissingFields[] = 'Business legal / trading name';
+        }
+        if (trim((string) $business->address_line1) === '') {
+            $taxInvoiceMissingFields[] = 'Registered Address (Address Line 1)';
+        }
+        $tin = trim((string) $business->tin);
+        if ($tin === '' || !preg_match((string) config('vat.tin_regex', '/^\d{9}$/'), $tin)) {
+            $taxInvoiceMissingFields[] = 'Valid 9-digit TIN';
+        }
+        if ($business->is_vat_registered) {
+            $vatNo = trim((string) $business->vat_number);
+            if ($vatNo === '' || !preg_match((string) config('vat.vat_number_regex', '/^[A-Za-z0-9\-]{6,30}$/'), $vatNo)) {
+                $taxInvoiceMissingFields[] = 'Valid VAT Registration Number';
+            }
+            if (!$business->vat_registered_at) {
+                $taxInvoiceMissingFields[] = 'VAT Registration Effective Date (required if issuing backdated invoices)';
+            }
+        }
+
         return view('app.dashboard', compact(
             'business',
             'recentAudits',
             'canViewAudits',
             'activeTeamCount',
-            'defaultBranch'
+            'defaultBranch',
+            'taxInvoiceMissingFields'
         ));
     }
 }
