@@ -67,7 +67,36 @@
         @if($paymentRequests->isEmpty())
             <div class="p-8 text-center text-xs text-neutral-400">No subscription payment requests found.</div>
         @else
-            <div class="overflow-x-auto">
+            <!-- Mobile Card View -->
+            <div class="md:hidden divide-y divide-neutral-800">
+                @foreach($paymentRequests as $req)
+                    <div class="p-4 space-y-2.5 text-xs">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="font-semibold text-white truncate">{{ $req->business_name }}</div>
+                                <div class="text-[11px] text-neutral-400 truncate">{{ $req->business_email }}</div>
+                            </div>
+                            <span class="shrink-0 px-2 py-0.5 rounded text-[10px] font-semibold uppercase
+                                {{ $req->status === 'approved' ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : ($req->status === 'rejected' ? 'bg-red-950 text-red-300 border border-red-800' : 'bg-amber-950 text-amber-300 border border-amber-800') }}">
+                                {{ $req->status }}
+                            </span>
+                        </div>
+                        <div class="flex items-center justify-between text-[11px]">
+                            <span class="text-neutral-300">{{ $req->plan_name_snapshot }} ({{ $req->billing_period_snapshot }})</span>
+                            <span class="font-mono font-semibold text-white">LKR {{ number_format((float) $req->price_snapshot_lkr, 2) }}</span>
+                        </div>
+                        <div class="flex items-center justify-between pt-1">
+                            <span class="font-mono text-[11px] text-neutral-400">{{ \Carbon\Carbon::parse($req->submitted_at)->format('Y-m-d H:i') }}</span>
+                            <a href="{{ route('admin.subscription-payments.show', $req->id) }}"
+                               class="px-3 py-1.5 rounded-lg bg-neutral-800 text-white hover:bg-neutral-700 text-[11px] font-medium">
+                                Review
+                            </a>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+
+            <div class="hidden md:block overflow-x-auto">
                 <table class="w-full text-left text-xs border-collapse">
                     <thead>
                         <tr class="border-b border-neutral-800 bg-neutral-950 text-neutral-400 uppercase text-[10px]">

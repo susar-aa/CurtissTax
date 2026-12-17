@@ -76,7 +76,42 @@
         @if($bankAccounts->isEmpty())
             <div class="p-8 text-center text-xs text-neutral-400">No bank accounts configured yet.</div>
         @else
-            <div class="overflow-x-auto">
+            <!-- Mobile Card View -->
+            <div class="md:hidden divide-y divide-neutral-800">
+                @foreach($bankAccounts as $account)
+                    <div class="p-4 space-y-2 text-xs">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="font-semibold text-white">{{ $account->bank_name }}</div>
+                                <div class="text-[11px] text-neutral-400">{{ $account->account_holder_name }} · {{ $account->branch_name }}</div>
+                            </div>
+                            @if($account->is_active)
+                                <span class="px-2 py-0.5 rounded text-[10px] font-semibold uppercase bg-emerald-950 text-emerald-300 border border-emerald-800">Active</span>
+                            @else
+                                <span class="px-2 py-0.5 rounded text-[10px] font-semibold uppercase bg-neutral-800 text-neutral-400 border border-neutral-700">Inactive</span>
+                            @endif
+                        </div>
+                        <div class="flex items-center justify-between pt-1">
+                            <span class="font-mono text-neutral-200">{{ $account->account_number }}</span>
+                            <div class="flex items-center gap-3">
+                                <button type="button"
+                                        @click="editingId = editingId === {{ $account->id }} ? null : {{ $account->id }}"
+                                        class="text-neutral-300 hover:text-white underline">
+                                    Edit
+                                </button>
+                                <form method="POST" action="{{ route('admin.bank-accounts.toggle-status', $account) }}" class="inline">
+                                    @csrf
+                                    <button type="submit" class="text-amber-400 hover:text-amber-300 underline">
+                                        {{ $account->is_active ? 'Deactivate' : 'Activate' }}
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+
+            <div class="hidden md:block overflow-x-auto">
                 <table class="w-full text-left text-xs border-collapse">
                     <thead>
                         <tr class="border-b border-neutral-800 bg-neutral-950 text-neutral-400 uppercase text-[10px]">

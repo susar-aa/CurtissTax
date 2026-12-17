@@ -3,6 +3,13 @@
 @section('body')
 <div class="min-h-screen flex bg-neutral-950 text-neutral-100" x-data="{ sidebarOpen: false }">
 
+    <!-- Mobile Sidebar Backdrop -->
+    <div x-show="sidebarOpen"
+         x-transition.opacity
+         @click="sidebarOpen = false"
+         class="fixed inset-0 z-30 bg-black/70 backdrop-blur-sm md:hidden"
+         style="display: none;"></div>
+
     <!-- Super Admin Sidebar -->
     <aside class="fixed inset-y-0 left-0 z-40 w-64 bg-neutral-900 border-r border-neutral-800 flex flex-col transition-transform duration-200 md:translate-x-0"
            :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'">
@@ -81,20 +88,44 @@
 
     <!-- Super Admin Main Area -->
     <div class="flex-1 flex flex-col md:pl-64 min-w-0">
-        <header class="h-16 border-b border-neutral-800 bg-neutral-950/90 backdrop-blur sticky top-0 z-30 px-4 sm:px-6 flex items-center justify-between">
-            <button @click="sidebarOpen = true" class="md:hidden text-neutral-400 hover:text-white p-1">
-                <i data-lucide="menu" class="w-5 h-5"></i>
-            </button>
-            <div class="flex items-center space-x-2">
-                <span class="text-xs font-semibold px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-800/80">Platform Management</span>
+        <header class="h-16 border-b border-neutral-800 bg-neutral-950/90 backdrop-blur sticky top-0 z-30 px-4 sm:px-6 flex items-center justify-between gap-2">
+            <div class="flex items-center space-x-2 min-w-0">
+                <button @click="sidebarOpen = true" type="button" class="md:hidden text-neutral-400 hover:text-white p-1.5 rounded-lg hover:bg-neutral-900" aria-label="Open Navigation">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+                <span class="text-xs font-semibold px-2 py-0.5 rounded bg-amber-950 text-amber-300 border border-amber-800/80 truncate">Platform Management</span>
             </div>
-            <div class="flex items-center space-x-4">
+            <div class="flex items-center space-x-2 sm:space-x-3 shrink-0"
+                 x-data="{
+                     installPrompt: null,
+                     init() {
+                         window.addEventListener('beforeinstallprompt', (e) => {
+                             e.preventDefault();
+                             this.installPrompt = e;
+                         });
+                         window.addEventListener('appinstalled', () => { this.installPrompt = null; });
+                     },
+                     async installApp() {
+                         if (!this.installPrompt) return;
+                         this.installPrompt.prompt();
+                         await this.installPrompt.userChoice;
+                         this.installPrompt = null;
+                     }
+                 }">
+                <button type="button"
+                        x-show="installPrompt"
+                        @click="installApp()"
+                        style="display: none;"
+                        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">Install App</span>
+                </button>
                 @include('components.theme-toggle')
                 @include('components.language-selector')
             </div>
         </header>
 
-        <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main class="flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-8 max-w-7xl w-full mx-auto">
             @if(session('success'))
                 <div class="mb-6 p-4 rounded-lg bg-emerald-950/60 border border-emerald-800/80 text-emerald-300 text-sm flex items-center space-x-3">
                     <i data-lucide="check-circle" class="w-5 h-5 flex-shrink-0"></i>
@@ -104,6 +135,35 @@
 
             @yield('content')
         </main>
+
+        <!-- Mobile Bottom Navigation Bar -->
+        <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-neutral-900/95 backdrop-blur border-t border-neutral-800 px-2 py-1.5 grid grid-cols-5 gap-1 text-[10px] font-medium">
+            <a href="{{ route('admin.dashboard') }}"
+               class="flex flex-col items-center justify-center py-1 rounded-lg {{ request()->routeIs('admin.dashboard') ? 'text-white font-semibold bg-neutral-800' : 'text-neutral-400' }}">
+                <i data-lucide="layout-grid" class="w-4 h-4 mb-0.5"></i>
+                <span>Overview</span>
+            </a>
+            <a href="{{ route('admin.businesses.index') }}"
+               class="flex flex-col items-center justify-center py-1 rounded-lg {{ request()->routeIs('admin.businesses.*') ? 'text-white font-semibold bg-neutral-800' : 'text-neutral-400' }}">
+                <i data-lucide="building" class="w-4 h-4 mb-0.5"></i>
+                <span>Businesses</span>
+            </a>
+            <a href="{{ route('admin.subscription-payments.index') }}"
+               class="flex flex-col items-center justify-center py-1 rounded-lg {{ request()->routeIs('admin.subscription-payments.*') ? 'text-white font-semibold bg-neutral-800' : 'text-neutral-400' }}">
+                <i data-lucide="receipt" class="w-4 h-4 mb-0.5"></i>
+                <span>Payments</span>
+            </a>
+            <a href="{{ route('admin.bank-accounts.index') }}"
+               class="flex flex-col items-center justify-center py-1 rounded-lg {{ request()->routeIs('admin.bank-accounts.*') ? 'text-white font-semibold bg-neutral-800' : 'text-neutral-400' }}">
+                <i data-lucide="landmark" class="w-4 h-4 mb-0.5"></i>
+                <span>Banks</span>
+            </a>
+            <button type="button" @click="sidebarOpen = true"
+                    class="flex flex-col items-center justify-center py-1 rounded-lg text-neutral-400">
+                <i data-lucide="menu" class="w-4 h-4 mb-0.5"></i>
+                <span>More</span>
+            </button>
+        </nav>
     </div>
 </div>
 @endsection
